@@ -89,7 +89,7 @@ fun LazyListScope.nearbyDepartures(state: LoadState<List<StopDepartures>>, now: 
                     )
                 }
             } else {
-                items(groups, key = { "stop-${it.name}" }) { group ->
+                items(groups, key = { "stop-${it.key}" }) { group ->
                     DeparturesCard(group.departures, now, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                         StopHeader(group.name, group.distanceMeters)
                     }

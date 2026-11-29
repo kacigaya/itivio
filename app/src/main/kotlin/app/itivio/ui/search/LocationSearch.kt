@@ -293,7 +293,7 @@ fun LocationSearchView(
                 }
                 if (nearbyStops.isNotEmpty()) {
                     item(key = "nearby") { SectionHeader(stringResource(R.string.search_nearby_stops)) }
-                    itemsIndexed(nearbyStops, key = { index, _ -> "nearby:$index" }) { index, (location, stop) ->
+                    itemsIndexed(nearbyStops, key = { _, (_, stop) -> "nearby:${stop.key}" }) { index, (location, stop) ->
                         val lines = stop.departures.map { it.line.name }.distinct().joinToString(", ")
                         val subtitle = listOfNotNull(lines.ifEmpty { null }, stop.distanceMeters?.let { formatDistance(it) }).joinToString(" · ")
                         PlaceRow(location, location.iconRes(), AnnotatedString(location.name), subtitle, groupShape(index, nearbyStops.size)) {
