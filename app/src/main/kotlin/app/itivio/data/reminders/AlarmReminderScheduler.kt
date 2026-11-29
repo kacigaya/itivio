@@ -1,6 +1,7 @@
 package app.itivio.data.reminders
 
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -71,6 +72,7 @@ internal class AlarmReminderScheduler(
 
     override fun cancel() {
         alarms.cancel(pendingIntent(Intent(context, ReminderReceiver::class.java)))
+        context.getSystemService(NotificationManager::class.java).cancel(ReminderReceiver.NOTIFICATION_ID)
         state.value = null
         scope.launch { storage.clear() }
     }

@@ -8,6 +8,7 @@ import app.itivio.data.places.SavedPlaceDao
 import app.itivio.domain.AppData
 import app.itivio.domain.SettingsRepository
 import app.itivio.domain.ThemeMode
+import app.itivio.domain.ReminderScheduler
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -58,8 +59,13 @@ private val SHORTCUT_TIMES = booleanPreferencesKey("shortcut_times")
  * The Room table of the saved places and the `settings` DataStore file. The file also holds the
  * journey options, so they go back to their defaults too.
  */
-internal class LocalAppData(private val places: SavedPlaceDao, private val store: DataStore<Preferences>) : AppData {
+internal class LocalAppData(
+    private val places: SavedPlaceDao,
+    private val store: DataStore<Preferences>,
+    private val reminders: ReminderScheduler,
+) : AppData {
     override suspend fun deleteAll() {
+        reminders.cancel()
         places.deleteEverything()
         store.edit { it.clear() }
     }
