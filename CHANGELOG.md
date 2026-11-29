@@ -5,6 +5,16 @@ All 0.x versions are pre-releases. Entries below follow the Git tags. See the
 
 ## Unreleased
 
+## 1.0.1
+
+- Keep walking progress steady through short GPS errors and reroute only after a sustained deviation.
+- Clear old place suggestions when you edit a search.
+- Wait for the first GPS fix when you plan from My Location.
+- Keep nearby stops with the same name separate.
+- Update boarding advice after a train change and select the correct departure on loop routes.
+- Cancel departure reminders when you delete app data.
+- Prevent repeat disruption alerts after a failed stop request. Keep alerts eligible for delivery while the notification channel is blocked.
+
 ## 1.0.0
 
 First stable release for Android 8.0 and later. It updates 0.14.2 in place.
