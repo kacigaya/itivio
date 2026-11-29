@@ -49,7 +49,7 @@ class NearbyViewModelTest {
     }
 
     @Test
-    fun `first fix loads departures grouped by stop name in time order`() = runTest(main.dispatcher) {
+    fun `first fix loads departures grouped by station in time order`() = runTest(main.dispatcher) {
         val gate = CompletableDeferred<List<Departure>>()
         repository.nearbyResult = { gate.await() }
         viewModel.departures.launchIn(backgroundScope)
@@ -60,9 +60,9 @@ class NearbyViewModelTest {
         assertEquals(LoadState.Loading, viewModel.departures.value)
         assertEquals(listOf(point), repository.nearbyCalls)
 
-        val zooLate = departure("Zoo", "zoo-1", scheduledMinutes = 5, estimatedMinutes = 20)
+        val zooLate = departure("Zoo", "zoo-1", scheduledMinutes = 5, estimatedMinutes = 20, stationId = "zoo")
         val central = departure("Central", "central", scheduledMinutes = 10)
-        val zooEarly = departure("Zoo", "zoo-2", scheduledMinutes = 15, estimatedMinutes = 8)
+        val zooEarly = departure("Zoo", "zoo-2", scheduledMinutes = 15, estimatedMinutes = 8, stationId = "zoo")
         gate.complete(listOf(zooLate, central, zooEarly))
         runCurrent()
 
@@ -183,13 +183,24 @@ class NearbyViewModelTest {
 
     @Test
     fun `group gives the distance to the nearest platform of each stop`() {
-        val far = departure("Zoo", "zoo-1", 0).let { it.copy(stop = it.stop.copy(point = GeoPoint(48.8610, 2.35))) }
-        val near = departure("Zoo", "zoo-2", 1).let { it.copy(stop = it.stop.copy(point = GeoPoint(48.8601, 2.35))) }
+        val far = departure("Zoo", "zoo-1", 0, stationId = "zoo").let { it.copy(stop = it.stop.copy(point = GeoPoint(48.8610, 2.35))) }
+        val near = departure("Zoo", "zoo-2", 1, stationId = "zoo").let { it.copy(stop = it.stop.copy(point = GeoPoint(48.8601, 2.35))) }
 
         val withPosition = NearbyViewModel.group(listOf(far, near), from = GeoPoint(48.86, 2.35)).single()
         // 0.0001 degrees of latitude is about 11 m.
         assertEquals(11.1, withPosition.distanceMeters!!, 0.1)
         assertEquals(null, NearbyViewModel.group(listOf(far, near)).single().distanceMeters)
+    }
+
+    @Test
+    fun `group keeps station platforms together and same-name stations separate`() {
+        val platformA = departure("Central", "platform-a", 1).let { it.copy(stop = it.stop.copy(stationId = "station-1")) }
+        val platformB = departure("Central", "platform-b", 2).let { it.copy(stop = it.stop.copy(stationId = "station-1")) }
+        val otherStation = departure("Central", "platform-c", 3).let { it.copy(stop = it.stop.copy(stationId = "station-2")) }
+
+        val groups = NearbyViewModel.group(listOf(platformA, platformB, otherStation))
+
+        assertEquals(listOf(listOf(platformA, platformB), listOf(otherStation)), groups.map { it.departures })
     }
 
     @Test
@@ -210,10 +221,11 @@ class NearbyViewModelTest {
         stopId: String,
         scheduledMinutes: Long,
         estimatedMinutes: Long? = null,
+        stationId: String? = null,
     ): Departure {
         val base = Instant.parse("2026-11-09T10:00:00Z")
         return Departure(
-            stop = Stop(name, point, stopId = stopId),
+            stop = Stop(name, point, stopId = stopId, stationId = stationId),
             line = Line("M41"),
             mode = TransitMode.BUS,
             headsign = "Town hall",
