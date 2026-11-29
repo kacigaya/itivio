@@ -6,6 +6,7 @@ import app.itivio.ui.common.LoadState
 import app.itivio.ui.common.UserLocation
 import app.itivio.ui.search.SearchViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -46,6 +47,46 @@ class SearchViewModelTest {
 
         assertTrue(repository.searches.isEmpty())
         assertEquals(LoadState.Idle, viewModel.suggestions.value)
+    }
+
+    @Test
+    fun `query change immediately clears rows before the next request`() = runTest(main.dispatcher) {
+        viewModel.suggestions.launchIn(backgroundScope)
+        viewModel.onQueryChange("Alex")
+        advanceTimeBy(300)
+        runCurrent()
+        assertTrue(viewModel.suggestions.value is LoadState.Ready)
+
+        viewModel.onQueryChange("Al")
+        runCurrent()
+        assertEquals(LoadState.Loading, viewModel.suggestions.value)
+        advanceTimeBy(299)
+        assertEquals(1, repository.searches.size)
+        advanceTimeBy(1)
+        advanceUntilIdle()
+        assertEquals(2, repository.searches.size)
+    }
+
+    @Test
+    fun `editing the query cancels the active request before the next debounce`() = runTest(main.dispatcher) {
+        var cancelled = false
+        repository.searchResult = {
+            try {
+                awaitCancellation()
+            } finally {
+                cancelled = true
+            }
+        }
+        viewModel.suggestions.launchIn(backgroundScope)
+        viewModel.onQueryChange("Alex")
+        advanceTimeBy(300)
+        runCurrent()
+        assertEquals(1, repository.searches.size)
+
+        viewModel.onQueryChange("Al")
+        runCurrent()
+        assertTrue(cancelled)
+        assertEquals(1, repository.searches.size)
     }
 
     @Test
