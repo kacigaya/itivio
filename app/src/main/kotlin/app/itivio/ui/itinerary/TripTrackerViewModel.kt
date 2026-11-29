@@ -7,6 +7,7 @@ import app.itivio.domain.Journey
 import app.itivio.domain.Leg
 import app.itivio.domain.RoutingException
 import app.itivio.domain.RoutingRepository
+import app.itivio.domain.boardingVisit
 import app.itivio.domain.samePlatformAs
 import java.time.Duration
 import java.time.Instant
@@ -121,7 +122,7 @@ class TripTrackerViewModel(
                 selectionState.value = selectionState.value.copy(loadingLeg = index)
                 val current = journey
                 val connection = connection(baseline, current, index)
-                if (connection != null && connection.tripId != (current.legs[index] as Leg.Transit).tripId) {
+                if (connection != null && connection.boardingVisit != (current.legs[index] as Leg.Transit).boardingVisit) {
                     journey = apply(baseline, index, connection) { current } ?: current
                 }
                 index = journey.nextTransit(index)
@@ -144,7 +145,8 @@ class TripTrackerViewModel(
         currentCoroutineContext().ensureActive()
         var updated = current()?.withDeparture(legIndex, departure, trip) ?: return null
         val originalLeg = baseline.legs[legIndex] as Leg.Transit
-        if (tripId == originalLeg.tripId) {
+        val isOriginalVisit = departure.boardingVisit == originalLeg.boardingVisit
+        if (isOriginalVisit) {
             val restored = updated.legs.mapIndexed { index, leg ->
                 val originalWalk = baseline.legs.getOrNull(index) as? Leg.Street
                 if (leg is Leg.Street && originalWalk != null && index in legIndex - 1..legIndex + 1 &&
@@ -154,7 +156,7 @@ class TripTrackerViewModel(
             updated = updated.copy(legs = restored)
         }
         val state = selectionState.value
-        val changed = if (tripId == originalLeg.tripId) state.changedLegs - legIndex else state.changedLegs + legIndex
+        val changed = if (isOriginalVisit) state.changedLegs - legIndex else state.changedLegs + legIndex
         val updatedLeg = updated.legs[legIndex] as Leg.Transit
         val platformChanged = !originalLeg.from.samePlatformAs(updatedLeg.from) || !originalLeg.to.samePlatformAs(updatedLeg.to)
         val platforms = if (platformChanged) state.platformChangedLegs + legIndex else state.platformChangedLegs - legIndex

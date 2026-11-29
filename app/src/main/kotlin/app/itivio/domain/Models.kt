@@ -384,6 +384,14 @@ data class Departure(
     val alightTime: StopTime? = null,
 )
 
+internal data class BoardingVisit(val tripId: String, val scheduled: Instant)
+
+internal val Departure.boardingVisit: BoardingVisit?
+    get() = tripId?.takeIf(String::isNotBlank)?.let { BoardingVisit(it, time.scheduled) }
+
+internal val Leg.Transit.boardingVisit: BoardingVisit?
+    get() = tripId?.takeIf(String::isNotBlank)?.let { BoardingVisit(it, start.scheduled) }
+
 /** A line that a disruption affects. */
 data class AffectedLine(val line: Line, val mode: TransitMode)
 

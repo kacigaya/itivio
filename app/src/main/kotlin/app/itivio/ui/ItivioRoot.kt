@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -474,11 +475,11 @@ internal fun ItivioRoot(
                                     trackedJourney = visible
                                     lineTimes.show(visible, if (state.arriveBy) journey.departure.best else state.time)
                                 }
-                                // Read from the table in the app: no request. The legs of a changed train keep their stops.
                                 val boardingRepository = koinInject<BoardingRepository>()
-                                // Null until the table loads, so the itinerary can show its extras together.
-                                val boarding by produceState<Map<Int, BoardingHint>?>(null, journey, state.options.wheelchair) {
-                                    value = boardingRepository.hints(journey, state.options.wheelchair)
+                                val boarding = key(visible, state.options.wheelchair) {
+                                    produceState<Map<Int, BoardingHint>?>(null) {
+                                        value = boardingRepository.hints(visible, state.options.wheelchair)
+                                    }.value
                                 }
                                 ItineraryScreen(
                                     wide = wide,
