@@ -34,7 +34,7 @@ import app.itivio.domain.GeoPoint
 import app.itivio.domain.Journey
 import app.itivio.domain.Leg
 import app.itivio.domain.Line
-import app.itivio.domain.LocationFix
+import app.itivio.domain.WalkFix
 import app.itivio.domain.TransitMode
 import app.itivio.domain.WalkProgress
 import app.itivio.domain.WalkRoute
@@ -52,13 +52,12 @@ import org.maplibre.compose.expressions.value.ImageValue
 import org.maplibre.compose.expressions.value.IconPitchAlignment
 import org.maplibre.compose.expressions.value.IconRotationAlignment
 import org.maplibre.compose.location.LocationMeasurement
-import org.maplibre.compose.location.mostAccurateBearing
 import org.maplibre.spatialk.units.Bearing
 import org.maplibre.spatialk.units.extensions.inDegrees
 import org.maplibre.spatialk.units.extensions.inMeters
-import kotlin.math.cos
-import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import app.itivio.ui.common.icon
 import app.itivio.ui.common.lineColors
 import app.itivio.ui.theme.LocalDarkTheme
@@ -88,9 +87,6 @@ import org.maplibre.compose.expressions.value.LineCap
 import org.maplibre.compose.expressions.value.LineJoin
 import org.maplibre.compose.expressions.dsl.case
 import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.dsl.exponential
-import org.maplibre.compose.expressions.dsl.interpolate
-import org.maplibre.compose.expressions.dsl.zoom
 import org.maplibre.compose.expressions.dsl.convertToColor
 import org.maplibre.compose.expressions.dsl.feature
 import org.maplibre.compose.expressions.dsl.image
@@ -150,9 +146,6 @@ const val MAP_STOPS_MIN_ZOOM = 15.0
 /** Walking view: the camera looks ahead, over the next street or two, with the map tilted. */
 private const val NAVIGATION_ZOOM = 19.0
 private const val NAVIGATION_PITCH = 50.0
-private const val MAX_SIDE_METERS = 15.0
-private const val METERS_PER_DP_AT_ZOOM_0 = 78_271.517
-private const val MAX_OFFSET_ZOOM = 24
 
 /** Walking view: the share of the free map height that sits above the position, under the header. */
 private const val NAVIGATION_LOOK_AHEAD = 0.3f
@@ -175,7 +168,7 @@ private val NavigationCameraMove = CameraAnimation.Ease(CameraAnimation.Ease.Sta
  * gets the bearing of the camera, for the compass.
  */
 @Composable
-fun TransitMap(
+internal fun TransitMap(
     locationState: LocationState,
     journey: Journey?,
     destination: GeoPoint?,
@@ -203,22 +196,19 @@ fun TransitMap(
         val (container, content) = stop.line?.let { lineColors(it) } ?: (scheme.secondaryContainer to scheme.onSecondaryContainer)
         StopPin(stop, container, content)
     }
-    // The position on the walk, in metres along it. Rounded, so the route redraws only once the walker has moved.
-    val walkedMeters by rememberUpdatedState(walkProgress?.takeUnless { it.isOffRoute }?.alongMeters?.toInt() ?: 0)
-    val sideMeters by rememberUpdatedState(
-        walkProgress?.takeUnless { it.isOffRoute }?.rightMeters?.coerceIn(-MAX_SIDE_METERS, MAX_SIDE_METERS)?.roundToInt() ?: 0,
-    )
-    // The direction of the arrow in the walking view, in whole degrees: the heading of the device,
-    // else the route ahead. Without a compass, as on many tablets, the arrow still points the way.
+    val walkedMeters by rememberUpdatedState(walkProgress?.alongMeters?.toInt() ?: 0)
+    val fix by rememberUpdatedState(walkProgress?.fix)
     val puckRotation by remember(walk, locationState) {
         derivedStateOf {
-            val heading = locationState.mostAccurateBearing()?.let { (it - Bearing.North).inDegrees }
-            (heading ?: walk?.directionAt(walkedMeters.toDouble()) ?: 0.0).roundToInt()
+            val heading = locationState.lastHeading?.takeIf {
+                (it.accuracy?.inDegrees ?: 180.0) in 0.0..35.0 && Clock.System.now() - it.measuredAt in 0.seconds..3.seconds
+            }?.bearing?.let { (it - Bearing.North).inDegrees }
+            (fix?.movingCourse ?: heading ?: walk?.directionAt(walkedMeters.toDouble()) ?: 0.0).roundToInt()
         }
     }
-    // The arrow shows the measured position, as walking navigation does: a snap to the route can
-    // move the walker to the other side of the street.
-    val puckPosition by remember(locationState) { derivedStateOf { locationState.lastLocation?.position } }
+    val puckPosition by remember {
+        derivedStateOf { fix?.point?.let { Position(longitude = it.longitude, latitude = it.latitude) } }
+    }
     val puck = navigationPuck(fill = scheme.primary, border = scheme.surface, arrow = scheme.onPrimary)
     val mapState = rememberMapState(baseStyle = BaseStyle.Uri(style), initialCameraPosition = InitialCamera) {
         // Layers declared here render above the base style and follow recomposition.
@@ -232,11 +222,10 @@ fun TransitMap(
             // The border uses the surface, as the stop pins do. A white border merges with a light primary in dark schemes.
             topImage = LocationIndicatorDefaults.topImage(color = scheme.primary, borderColor = scheme.surface),
             bearingImage = LocationIndicatorDefaults.bearingImage(color = scheme.primary),
-            // The walking view draws its own arrow, after the walk.
             visible = walk == null,
         )
         if (walk != null) {
-            WalkLayers(walk, walkedMeters.toDouble(), sideMeters, ahead = scheme.primary, walked = scheme.outline, casing = scheme.surface)
+            WalkLayers(walk, walkedMeters.toDouble(), ahead = scheme.primary, walked = scheme.outline, casing = scheme.surface)
         } else if (journey != null) {
             // A walk drawn alone, as in the walking view, is the route to follow: it gets the accent.
             val walk = if (journey.isStreetOnly) scheme.primary else scheme.onSurfaceVariant
@@ -368,11 +357,14 @@ internal class RouteCameraFit {
     }
 }
 
-internal fun LocationMeasurement.toFix() = LocationFix(
+internal fun LocationMeasurement.toFix(elapsedMillis: Long) = WalkFix(
+    elapsedMillis = elapsedMillis,
     point = GeoPoint(position.latitude, position.longitude),
     accuracyMeters = horizontalAccuracy?.inMeters,
     courseDegrees = course?.let { (it - Bearing.North).inDegrees },
     speedMetersPerSecond = distancePerSecond?.inMeters,
+    speedAccuracy = distancePerSecondAccuracy?.inMeters,
+    courseAccuracy = courseAccuracy?.inDegrees,
 )
 
 /**
@@ -457,17 +449,8 @@ private fun JourneyLayers(journey: Journey, accent: Color, casing: Color, walk: 
  */
 @Composable
 @MaplibreComposable
-private fun WalkLayers(walk: WalkRoute, walkedMeters: Double, sideMeters: Int, ahead: Color, walked: Color, casing: Color) {
+private fun WalkLayers(walk: WalkRoute, walkedMeters: Double, ahead: Color, walked: Color, casing: Color) {
     val (done, rest) = remember(walk, walkedMeters) { walk.split(walkedMeters) }
-    val offset = remember(walk, sideMeters) {
-        val dpPerMeterAtZoom0 = 1 / (METERS_PER_DP_AT_ZOOM_0 * cos(Math.toRadians(walk.points.firstOrNull()?.latitude ?: 0.0)))
-        interpolate(
-            exponential(2f),
-            zoom(),
-            0 to const((sideMeters * dpPerMeterAtZoom0).dp),
-            MAX_OFFSET_ZOOM to const((sideMeters * dpPerMeterAtZoom0 * 2.0.pow(MAX_OFFSET_ZOOM)).dp),
-        )
-    }
     val doneSource = rememberGeoJsonSource(GeoJsonData.Features(done.toLineString()))
     val restSource = rememberGeoJsonSource(GeoJsonData.Features(rest.toLineString()))
     LineLayer(
@@ -478,7 +461,6 @@ private fun WalkLayers(walk: WalkRoute, walkedMeters: Double, sideMeters: Int, a
         dasharray = const(listOf(0.0, 2.4)),
         cap = const(LineCap.Round),
         join = const(LineJoin.Round),
-        offset = offset,
     )
     // A casing under the dots keeps them clear on busy streets, as the transit lines have.
     LineLayer(
@@ -491,7 +473,6 @@ private fun WalkLayers(walk: WalkRoute, walkedMeters: Double, sideMeters: Int, a
         dasharray = const(listOf(0.0, 12.0 / 9)),
         cap = const(LineCap.Round),
         join = const(LineJoin.Round),
-        offset = offset,
     )
     LineLayer(
         id = "walk-ahead",
@@ -501,7 +482,6 @@ private fun WalkLayers(walk: WalkRoute, walkedMeters: Double, sideMeters: Int, a
         dasharray = const(listOf(0.0, 2.0)),
         cap = const(LineCap.Round),
         join = const(LineJoin.Round),
-        offset = offset,
     )
 }
 
@@ -655,12 +635,9 @@ private fun List<MapStop>.toFeatures() = FeatureCollection(
 @Composable
 @MaplibreComposable
 private fun EndpointLayer(journey: Journey?, destination: GeoPoint?, fill: Color, stroke: Color) {
-    val endpoints = remember(journey?.id, destination) {
-        buildList {
-            journey?.legs?.firstOrNull()?.from?.point?.let(::add)
-            (journey?.legs?.lastOrNull()?.to?.point ?: destination)?.let(::add)
-        }
-    }
+    val start = journey?.legs?.firstOrNull()?.from?.point
+    val end = journey?.legs?.lastOrNull()?.to?.point ?: destination
+    val endpoints = remember(start, end) { listOfNotNull(start, end) }
     val source = rememberGeoJsonSource(GeoJsonData.Features(endpoints.toPoints()))
     CircleLayer(
         id = "endpoints",

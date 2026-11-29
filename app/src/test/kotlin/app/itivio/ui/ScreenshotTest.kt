@@ -533,10 +533,18 @@ open class ScreenshotTest {
         val leg = transitousJson.decodeFromString<PlanResponse>(
             requireNotNull(javaClass.getResource("/transitous/plan.json")).readText(),
         ).toDomain(toName = "Berlin Hbf").journeys.first().legs.first() as Leg.Street
+        val path = app.itivio.domain.WalkRoute.of(leg.steps, leg.geometry)
+        val navigation = app.itivio.domain.WalkNavigation(path, leg.to.point)
+        val here = position(path)
+        for (second in 0L..6L) {
+            val time = second * 1_000
+            navigation.update(app.itivio.domain.WalkFix(here, time, 5.0), time)
+        }
         WalkScreen(
             wide = wide,
             leg = leg,
-            progress = app.itivio.domain.WalkRoute.of(leg.steps, leg.geometry).let { it.progress(app.itivio.domain.LocationFix(position(it))) },
+            route = path,
+            progress = navigation.progress,
             locationGranted = true,
             following = false,
             now = t0,

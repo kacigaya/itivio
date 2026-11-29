@@ -11,7 +11,7 @@ import app.itivio.ui.search.SavedPlacesViewModel
 import app.itivio.ui.search.SearchViewModel
 import app.itivio.ui.settings.SettingsViewModel
 import app.itivio.ui.stop.StopDeparturesViewModel
-import app.itivio.ui.walk.WalkRerouteViewModel
+import app.itivio.ui.walk.WalkNavigationViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
@@ -35,5 +35,5 @@ val uiModule = module {
     viewModelOf(::DisruptionsViewModel)
     viewModelOf(::SettingsViewModel)
     viewModel { ShortcutTimesViewModel(get(), get(), get(), get(), get()) }
-    viewModel { WalkRerouteViewModel(get()) }
+    viewModel { WalkNavigationViewModel(get()) }
 }
