@@ -50,6 +50,25 @@ class TrainSelectionViewModelTest {
         assertTrue(viewModel.selection.value.changedLegs.isEmpty())
     }
 
+    @Test fun `selecting another visit of the same trip can be reset`() = runTest(main.dispatcher) {
+        repository.tripResult = {
+            Trip(listOf(stop("a", departure = 4), stop("b", arrival = 17), stop("a", departure = 20), stop("b", arrival = 33)))
+        }
+        viewModel.journey.launchIn(backgroundScope)
+        viewModel.show(plan)
+        runCurrent()
+
+        viewModel.selectDeparture(0, departure.copy(tripId = ride.tripId))
+        runCurrent()
+        assertEquals(at(4), viewModel.journey.value!!.legs[0].start)
+        assertEquals(setOf(0), viewModel.selection.value.changedLegs)
+
+        viewModel.resetTrain(0)
+        runCurrent()
+        assertEquals(at(20), viewModel.journey.value!!.legs[0].start)
+        assertTrue(viewModel.selection.value.changedLegs.isEmpty())
+    }
+
     @Test fun `a changed train moves later legs to the first connection and reset restores them`() = runTest(main.dispatcher) {
         val bus = Line("B", id = "bus-b")
         val transfer = Leg.Street(TransitMode.WALK, stop("b"), stop("c"), at(33), at(38), emptyList(), 300.0)

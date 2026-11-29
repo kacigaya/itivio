@@ -35,20 +35,20 @@ class TrainDeparturesTest {
     private val second = first.copy(tripId = "nani", tripCode = "NANI26", headsign = "Boissy", time = StopTime(now.plusSeconds(1_200)))
 
     @Test fun `departure rows switch selection and reset the train`() {
-        var selected by mutableStateOf(second.tripId)
+        var selected by mutableStateOf(second.boardingVisit)
         var changed by mutableStateOf(false)
         compose.setContent {
             ItivioTheme(dynamicColor = false) {
                 TrainDepartures(listOf(first, second), selected, now, loading = false, canSelect = true,
                     changed = changed, failed = false,
-                    onSelect = { selected = it.tripId; changed = true },
-                    onReset = { selected = second.tripId; changed = false })
+                    onSelect = { selected = it.boardingVisit; changed = true },
+                    onReset = { selected = second.boardingVisit; changed = false })
             }
         }
         compose.onNodeWithText("Boissy").assertIsSelected()
         compose.onNodeWithText("Chessy").performClick()
         compose.onNodeWithText("Chessy").assertIsSelected()
-        assertEquals("qiki", selected)
+        assertEquals(first.boardingVisit, selected)
         compose.onNodeWithText("Reset").performClick()
         compose.onNodeWithText("Boissy").assertIsSelected()
     }
@@ -56,7 +56,7 @@ class TrainDeparturesTest {
     @Test fun `a row shows the destination without the trip code, and names the selected train`() {
         compose.setContent {
             ItivioTheme(dynamicColor = false) {
-                TrainDepartures(listOf(first, second), second.tripId, now, loading = false, canSelect = true,
+                TrainDepartures(listOf(first, second), second.boardingVisit, now, loading = false, canSelect = true,
                     changed = false, failed = false, onSelect = {}, onReset = {})
             }
         }
@@ -64,11 +64,23 @@ class TrainDeparturesTest {
         compose.onAllNodesWithText("Your train").assertCountEquals(1)
     }
 
+    @Test fun `only the selected visit has the your train label on a loop route`() {
+        val secondVisit = second.copy(tripId = first.tripId)
+        compose.setContent {
+            ItivioTheme(dynamicColor = false) {
+                TrainDepartures(listOf(first, secondVisit), secondVisit.boardingVisit, now,
+                    loading = false, canSelect = true, changed = true, failed = false, onSelect = {}, onReset = {})
+            }
+        }
+        compose.onNodeWithText("Boissy").assertIsSelected()
+        compose.onAllNodesWithText("Your train").assertCountEquals(1)
+    }
+
     @Test fun `a late train shows its delay in words`() {
         val late = first.copy(time = StopTime(now.plusSeconds(240), now.plusSeconds(840)))
         compose.setContent {
             ItivioTheme(dynamicColor = false) {
-                TrainDepartures(listOf(late, second), second.tripId, now, loading = false, canSelect = true,
+                TrainDepartures(listOf(late, second), second.boardingVisit, now, loading = false, canSelect = true,
                     changed = false, failed = false, onSelect = {}, onReset = {})
             }
         }
@@ -79,7 +91,7 @@ class TrainDeparturesTest {
         var loading by mutableStateOf(false)
         compose.setContent {
             ItivioTheme(dynamicColor = false) {
-                TrainDepartures(listOf(first.copy(cancelled = true), second), second.tripId, now,
+                TrainDepartures(listOf(first.copy(cancelled = true), second), second.boardingVisit, now,
                     loading = loading, canSelect = !loading, changed = true, failed = false,
                     onSelect = {}, onReset = {})
             }
@@ -95,7 +107,7 @@ class TrainDeparturesTest {
         var times by mutableStateOf<Map<Int, List<Departure>>>(emptyMap())
         val end = StopTime(now.plusSeconds(1200))
         val leg = Leg.Transit(
-            TransitMode.RAIL, stop, stop.copy(name = "Destination"), StopTime(now), end, emptyList(),
+            TransitMode.RAIL, stop, stop.copy(name = "Destination"), first.time, end, emptyList(),
             first.line, "Destination", first.tripId, emptyList(),
         )
         compose.setContent {
@@ -141,7 +153,7 @@ class TrainDeparturesTest {
         var retries = 0
         compose.setContent {
             ItivioTheme(dynamicColor = false) {
-                TrainDepartures(listOf(first, second), second.tripId, now, loading = false, canSelect = true,
+                TrainDepartures(listOf(first, second), second.boardingVisit, now, loading = false, canSelect = true,
                     changed = false, failed = true, onSelect = {}, onReset = {}, onRetry = { retries++ })
             }
         }

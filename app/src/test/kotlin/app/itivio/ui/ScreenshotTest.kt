@@ -37,6 +37,7 @@ import app.itivio.data.transitous.toDomain
 import app.itivio.data.transitousJson
 import app.itivio.domain.Alert
 import app.itivio.domain.Departure
+import app.itivio.domain.boardingVisit
 import app.itivio.domain.GeoPoint
 import app.itivio.domain.Journey
 import app.itivio.domain.JourneyOptions
@@ -473,7 +474,7 @@ open class ScreenshotTest {
     fun trainChoices() = capture("train_choices") {
         app.itivio.ui.itinerary.TrainDepartures(
             departures = sampleTrains,
-            selectedTripId = "d1", now = t0,
+            selectedVisit = sampleTrains.firstOrNull { it.tripId == "d1" }?.boardingVisit, now = t0,
             loading = false, canSelect = true, changed = true, failed = false,
             onSelect = {}, onReset = {},
         )
@@ -482,7 +483,7 @@ open class ScreenshotTest {
     @Test
     fun trainChoicesLoading() = capture("train_choices_loading") {
         app.itivio.ui.itinerary.TrainDepartures(
-            departures = emptyList(), selectedTripId = "d1", now = t0,
+            departures = emptyList(), selectedVisit = null, now = t0,
             loading = false, canSelect = true, changed = false, failed = false,
             onSelect = {}, onReset = {}, departuresLoading = true,
         )
@@ -492,7 +493,7 @@ open class ScreenshotTest {
     fun trainChoicesFailed() = capture("train_choices_failed") {
         app.itivio.ui.itinerary.TrainDepartures(
             departures = ruhlebenTrains.take(3).map { it.withArrival() },
-            selectedTripId = "d1", now = t0,
+            selectedVisit = ruhlebenTrains.take(3).firstOrNull { it.tripId == "d1" }?.boardingVisit, now = t0,
             loading = false, canSelect = true, changed = false, failed = true,
             onSelect = {}, onReset = {},
         )

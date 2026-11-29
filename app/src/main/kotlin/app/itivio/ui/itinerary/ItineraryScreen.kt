@@ -87,6 +87,8 @@ import kotlin.math.roundToInt
 import app.itivio.R
 import app.itivio.domain.Alert
 import app.itivio.domain.BoardingHint
+import app.itivio.domain.BoardingVisit
+import app.itivio.domain.boardingVisit
 import app.itivio.domain.Departure
 import app.itivio.domain.Journey
 import app.itivio.domain.Leg
@@ -415,7 +417,7 @@ private fun TransitLegItem(
                     upcoming.isNotEmpty() || loading || departuresLoading || failed || changed,
                     enter = reveal(), exit = conceal(),
                 ) {
-                    TrainDepartures(upcoming, leg.tripId, now, loading, canSelect, changed, failed, onSelect, onReset,
+                    TrainDepartures(upcoming, leg.boardingVisit, now, loading, canSelect, changed, failed, onSelect, onReset,
                         departuresLoading = departuresLoading, onRetry = onRetry)
                 }
                 val stops = leg.intermediateStops
@@ -553,7 +555,7 @@ internal fun AlertBanner(alerts: List<Alert>) {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun TrainDepartures(
-    departures: List<Departure>, selectedTripId: String?, now: Instant,
+    departures: List<Departure>, selectedVisit: BoardingVisit?, now: Instant,
     loading: Boolean, canSelect: Boolean, changed: Boolean, failed: Boolean,
     onSelect: (Departure) -> Unit, onReset: () -> Unit,
     departuresLoading: Boolean = false,
@@ -598,7 +600,7 @@ internal fun TrainDepartures(
             return@Column
         }
         departures.forEachIndexed { index, departure ->
-            val selected = selectedTripId != null && departure.tripId == selectedTripId
+            val selected = selectedVisit != null && departure.boardingVisit == selectedVisit
             val top = if (selected || index == 0) outer else inner
             val bottom = if (selected || index == departures.lastIndex) outer else inner
             Surface(
