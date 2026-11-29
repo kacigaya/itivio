@@ -2,6 +2,7 @@ package app.itivio.data
 
 import android.Manifest
 import android.app.Application
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.ListenableWorker
@@ -21,6 +22,7 @@ import app.itivio.domain.Stop
 import app.itivio.domain.StopTime
 import app.itivio.domain.ThemeMode
 import app.itivio.domain.TransitMode
+import app.itivio.domain.notificationKey
 import app.itivio.ui.FakePlacesRepository
 import app.itivio.ui.FakeRoutingRepository
 import java.time.Instant
@@ -59,16 +61,24 @@ class DisruptionAlertWorkerTest {
     private val detour = Alert("Bus detour", "", effect = AlertEffect.DETOUR)
     private val routing = FakeRoutingRepository()
 
-    private fun start(alerts: Boolean, permission: Boolean = true): FakeSettings {
+    private fun start(alerts: Boolean, permission: Boolean = true, twoStops: Boolean = false): FakeSettings {
         val settings = FakeSettings(alerts)
         val stop = Stop("Nation", GeoPoint(48.85, 2.39), stopId = "nation")
-        routing.stopResult = {
-            listOf(Departure(stop, Line("6"), TransitMode.SUBWAY, "Étoile", StopTime(Instant.EPOCH), false, "t", alerts = listOf(closed, detour)))
+        routing.stopResult = { id ->
+            if (id == "nation") {
+                listOf(Departure(stop, Line("6"), TransitMode.SUBWAY, "Étoile", StopTime(Instant.EPOCH), false, "t", alerts = listOf(closed, detour)))
+            } else {
+                emptyList()
+            }
         }
+        val saved = SavedPlaces(
+            home = FakeRoutingRepository.location("Nation", "nation"),
+            work = FakeRoutingRepository.location("République", "republique").takeIf { twoStops },
+        )
         startKoin {
             modules(module {
                 single<RoutingRepository> { routing }
-                single<PlacesRepository> { FakePlacesRepository(SavedPlaces(home = FakeRoutingRepository.location("Nation", "nation"))) }
+                single<PlacesRepository> { FakePlacesRepository(saved) }
                 single<SettingsRepository> { settings }
             })
         }
@@ -135,6 +145,41 @@ class DisruptionAlertWorkerTest {
         shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         run()
         assertEquals(listOf("Line 6 closed"), notifications.allNotifications.map { it.extras.getString("android.title") })
+    }
+
+    @Test
+    fun `a blocked channel does not count as seen and delivers after it is enabled`() {
+        val settings = start(alerts = true)
+        context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel("disruption_alerts", "Disruption alerts", NotificationManager.IMPORTANCE_NONE),
+        )
+        run()
+        assertEquals(emptySet<String>(), settings.notifiedAlerts.value)
+        context.getSystemService(NotificationManager::class.java)
+            .getNotificationChannel("disruption_alerts").importance = NotificationManager.IMPORTANCE_DEFAULT
+        run()
+        assertEquals(1, notifications.allNotifications.size)
+        assertEquals(1, settings.notifiedAlerts.value.size)
+    }
+
+    @Test
+    fun `partial stop failure preserves old seen keys`() {
+        val settings = start(alerts = true, twoStops = true)
+        val answer = routing.stopResult
+        run()
+        assertEquals(setOf(closed.notificationKey()), settings.notifiedAlerts.value)
+        context.getSystemService(NotificationManager::class.java).cancelAll()
+
+        routing.stopResult = { id ->
+            if (id == "nation") throw RoutingException.Server(503)
+            answer(id)
+        }
+        run()
+        assertEquals(setOf(closed.notificationKey()), settings.notifiedAlerts.value)
+
+        routing.stopResult = answer
+        run()
+        assertEquals(0, notifications.allNotifications.size)
     }
 
     @Test
