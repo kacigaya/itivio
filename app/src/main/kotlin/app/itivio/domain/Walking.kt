@@ -40,24 +40,7 @@ data class WalkInstruction(
     val heading: CompassDirection? = null,
 )
 
-/** Where the walker is on a [WalkRoute]. */
-data class WalkProgress(
-    /** Distance walked along the route, in metres. */
-    val alongMeters: Double,
-    /** Distance from the position to the nearest point of the route. */
-    val offRouteMeters: Double,
-    val limitMeters: Double = WalkRoute.OFF_ROUTE_METERS,
-    val rightMeters: Double = 0.0,
-) {
-    val isOffRoute: Boolean get() = offRouteMeters > limitMeters
-}
-
-data class LocationFix(
-    val point: GeoPoint,
-    val accuracyMeters: Double? = null,
-    val courseDegrees: Double? = null,
-    val speedMetersPerSecond: Double? = null,
-)
+internal data class WalkMatch(val alongMeters: Double, val distanceMeters: Double)
 
 /**
  * The geometry and the instructions of one walk. The turns come from the geometry: providers
@@ -70,42 +53,36 @@ class WalkRoute(val points: List<GeoPoint>, val instructions: List<WalkInstructi
 
     val lengthMeters: Double get() = cumulative.lastOrNull() ?: 0.0
 
-    /** Projects [position] on the route. With more than one near part, the nearest wins. */
-    fun progress(position: GeoPoint): WalkProgress {
-        if (points.size < 2) return WalkProgress(0.0, points.firstOrNull()?.let { distance(it, position) } ?: 0.0)
-        var bestOff = Double.MAX_VALUE
-        var bestAlong = 0.0
-        var bestIndex = 0
-        for (i in 0 until points.lastIndex) {
-            val (fraction, off) = project(points[i], points[i + 1], position)
-            if (off < bestOff) {
-                bestOff = off
-                bestIndex = i
-                bestAlong = cumulative[i] + fraction * (cumulative[i + 1] - cumulative[i])
+    internal fun match(
+        position: GeoPoint,
+        fromMeters: Double = 0.0,
+        toMeters: Double = lengthMeters,
+    ): WalkMatch? {
+        if (lengthMeters <= 0.0 || fromMeters > toMeters) return null
+        val first = segmentEnd(fromMeters) - 1
+        val last = segmentEnd(toMeters) - 1
+        var best: WalkMatch? = null
+        for (i in first..last) {
+            val span = cumulative[i + 1] - cumulative[i]
+            if (span <= 0.0) continue
+            val (fraction, distance) = project(points[i], points[i + 1], position)
+            val along = cumulative[i] + fraction * span
+            if (along in fromMeters..toMeters && distance < (best?.distanceMeters ?: Double.POSITIVE_INFINITY)) {
+                best = WalkMatch(along, distance)
             }
         }
-        val side = normalized(bearing(points[bestIndex], position) - bearing(points[bestIndex], points[bestIndex + 1]))
-        return WalkProgress(bestAlong, bestOff, rightMeters = if (side < 0) -bestOff else bestOff)
+        return best
     }
 
-    fun progress(fix: LocationFix, wasOffRoute: Boolean = false): WalkProgress {
-        val progress = progress(fix.point)
-        val held = wasOffRoute || isLeaving(fix, progress.alongMeters)
-        val limit = if (held && progress.offRouteMeters > LEAVING_METERS) {
-            LEAVING_METERS
-        } else {
-            fix.accuracyMeters?.coerceIn(MIN_OFF_ROUTE_METERS, OFF_ROUTE_METERS) ?: OFF_ROUTE_METERS
+    private fun segmentEnd(meters: Double): Int {
+        val target = meters.coerceIn(0.0, lengthMeters)
+        var low = 1
+        var high = points.lastIndex
+        while (low < high) {
+            val mid = (low + high) / 2
+            if (cumulative[mid] < target) low = mid + 1 else high = mid
         }
-        return progress.copy(limitMeters = limit)
-    }
-
-    private fun isLeaving(fix: LocationFix, alongMeters: Double): Boolean {
-        if (points.size < 2) return false
-        val course = fix.courseDegrees ?: return false
-        if ((fix.speedMetersPerSecond ?: 0.0) < MIN_COURSE_SPEED) return false
-        if (abs(normalized(course - bearing(pointAt(alongMeters), fix.point))) >= 90.0) return false
-        val directions = listOfNotNull(directionAt(alongMeters), directionAt(alongMeters + BEARING_WINDOW_METERS))
-        return directions.isNotEmpty() && directions.all { abs(normalized(course - it)) > LEAVING_DEGREES }
+        return low
     }
 
     /**
@@ -126,7 +103,7 @@ class WalkRoute(val points: List<GeoPoint>, val instructions: List<WalkInstructi
         if (points.size < 2) return emptyList<GeoPoint>() to points
         val target = alongMeters.coerceIn(0.0, lengthMeters)
         val cut = pointAt(target)
-        val index = cumulative.indexOfFirst { it >= target }.coerceAtLeast(1)
+        val index = segmentEnd(target)
         val walked = points.subList(0, index) + cut
         val ahead = listOf(cut) + points.subList(index, points.size)
         return walked to ahead
@@ -138,7 +115,7 @@ class WalkRoute(val points: List<GeoPoint>, val instructions: List<WalkInstructi
 
     private fun pointAt(meters: Double): GeoPoint {
         val target = meters.coerceIn(0.0, lengthMeters)
-        val index = cumulative.indexOfFirst { it >= target }.coerceAtLeast(1)
+        val index = segmentEnd(target)
         val a = points[index - 1]
         val b = points[index]
         val span = cumulative[index] - cumulative[index - 1]
@@ -167,17 +144,6 @@ class WalkRoute(val points: List<GeoPoint>, val instructions: List<WalkInstructi
     internal fun turnAt(meters: Double, end: Double = meters): Maneuver = angleAt(meters, end)?.let(::turn) ?: Maneuver.STRAIGHT
 
     companion object {
-        /** The off-route limit with a poor or unknown fix: a position farther than this from the route is off the route. */
-        const val OFF_ROUTE_METERS = 50.0
-
-        const val MIN_OFF_ROUTE_METERS = 15.0
-
-        const val LEAVING_METERS = 10.0
-
-        private const val LEAVING_DEGREES = 60.0
-
-        private const val MIN_COURSE_SPEED = 0.5
-
         /** Until the walker is this far along, the view shows the start instruction. */
         const val START_RADIUS_METERS = 15.0
 
@@ -196,7 +162,7 @@ class WalkRoute(val points: List<GeoPoint>, val instructions: List<WalkInstructi
          */
         fun of(steps: List<WalkStep>, geometry: List<GeoPoint>): WalkRoute {
             val usable = steps.filter { it.geometry.size >= 2 }
-            val parts = usable.ifEmpty { listOf(WalkStep(null, geometry)) }
+            val parts = usable.ifEmpty { geometry.zipWithNext { a, b -> WalkStep(null, listOf(a, b)) } }
             val points = buildList {
                 parts.forEach { step -> step.geometry.forEach { if (lastOrNull() != it) add(it) } }
             }
@@ -207,6 +173,7 @@ class WalkRoute(val points: List<GeoPoint>, val instructions: List<WalkInstructi
             val starts = DoubleArray(parts.size)
             var position = 0.0
             parts.forEachIndexed { index, step ->
+                if (index > 0) position += distance(parts[index - 1].geometry.last(), step.geometry.first())
                 starts[index] = position
                 position += step.geometry.zipWithNext { a, b -> distance(a, b) }.sum()
             }
@@ -333,7 +300,7 @@ class WalkRoute(val points: List<GeoPoint>, val instructions: List<WalkInstructi
         }
 
         /** Degrees clockwise from north. */
-        private fun bearing(a: GeoPoint, b: GeoPoint): Double {
+        internal fun bearing(a: GeoPoint, b: GeoPoint): Double {
             val dy = b.latitude - a.latitude
             val dx = (b.longitude - a.longitude) * cos(Math.toRadians((a.latitude + b.latitude) / 2))
             return Math.toDegrees(atan2(dx, dy))

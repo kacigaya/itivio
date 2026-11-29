@@ -2,9 +2,7 @@ package app.itivio.domain
 
 import kotlin.math.cos
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WalkRouteTest {
@@ -82,22 +80,23 @@ class WalkRouteTest {
     }
 
     @Test
-    fun `progress projects the position on the route`() {
+    fun `projection respects the selected stretch of the walk`() {
         val route = WalkRoute.of(steps(0.0 to 0.0, 0.0 to 100.0, 100.0 to 100.0), emptyList())
-        val near = route.progress(at(10.0, 50.0))
+        val near = requireNotNull(route.match(at(10.0, 50.0), 25.0, 75.0))
         assertEquals(50.0, near.alongMeters, 1.0)
-        assertEquals(10.0, near.offRouteMeters, 1.0)
-        assertEquals(10.0, near.rightMeters, 1.0)
-        assertEquals(-10.0, route.progress(at(-10.0, 50.0)).rightMeters, 1.0)
-        assertEquals(-5.0, route.progress(at(50.0, 105.0)).rightMeters, 1.0)
-        assertFalse(near.isOffRoute)
-        assertTrue(route.progress(at(-80.0, 50.0)).isOffRoute)
-
-        // The start instruction shows until the walker is on the way, then the next turn.
+        assertEquals(10.0, near.distanceMeters, 1.0)
+        val earlier = requireNotNull(route.match(at(10.0, 50.0), 25.0, 35.0))
+        assertEquals(35.0, earlier.alongMeters, 0.1)
+        assertEquals(18.0, earlier.distanceMeters, 0.2)
         assertEquals(0, route.nextInstructionIndex(5.0))
         assertEquals(1, route.nextInstructionIndex(50.0))
         assertEquals(2, route.nextInstructionIndex(150.0))
-        assertEquals(2, route.nextInstructionIndex(500.0))
+    }
+
+    @Test
+    fun `geometry alone can identify a turn`() {
+        val route = WalkRoute.of(emptyList(), listOf(at(0.0, 0.0), at(0.0, 100.0), at(100.0, 100.0)))
+        assertEquals(listOf(Maneuver.DEPART, Maneuver.RIGHT, Maneuver.ARRIVE), route.maneuvers())
     }
 
     @Test
@@ -116,54 +115,6 @@ class WalkRouteTest {
         val (whole, rest) = route.split(500.0)
         assertEquals(3, whole.size)
         assertEquals(0.0, WalkRoute.distance(rest.first(), rest.last()), 0.01)
-    }
-
-    @Test
-    fun `the off-route limit follows the accuracy of the fix`() {
-        val route = WalkRoute.of(emptyList(), listOf(at(0.0, 0.0), at(0.0, 100.0)))
-        val side = at(20.0, 40.0)
-        assertTrue(route.progress(LocationFix(side, accuracyMeters = 5.0)).isOffRoute)
-        assertFalse(route.progress(LocationFix(side, accuracyMeters = 35.0)).isOffRoute)
-        assertFalse(route.progress(LocationFix(side)).isOffRoute)
-        assertFalse(route.progress(LocationFix(at(12.0, 40.0), accuracyMeters = 5.0)).isOffRoute)
-        assertTrue(route.progress(LocationFix(at(60.0, 40.0), accuracyMeters = 500.0)).isOffRoute)
-    }
-
-    @Test
-    fun `a walker moving away from the route is off it early`() {
-        val route = WalkRoute.of(emptyList(), listOf(at(0.0, 0.0), at(0.0, 100.0)))
-        val side = at(12.0, 40.0)
-        assertTrue(route.progress(LocationFix(side, accuracyMeters = 40.0, courseDegrees = 90.0, speedMetersPerSecond = 1.3)).isOffRoute)
-        assertFalse(route.progress(LocationFix(side, accuracyMeters = 40.0, courseDegrees = 10.0, speedMetersPerSecond = 1.3)).isOffRoute)
-        assertFalse(route.progress(LocationFix(side, accuracyMeters = 40.0, courseDegrees = 270.0, speedMetersPerSecond = 1.3)).isOffRoute)
-        assertFalse(route.progress(LocationFix(side, accuracyMeters = 40.0, courseDegrees = 90.0, speedMetersPerSecond = 0.1)).isOffRoute)
-        assertFalse(route.progress(LocationFix(at(8.0, 40.0), accuracyMeters = 40.0, courseDegrees = 90.0, speedMetersPerSecond = 1.3)).isOffRoute)
-    }
-
-    @Test
-    fun `a one-point route has no direction and never leaves`() {
-        val route = WalkRoute(listOf(at(0.0, 0.0)), emptyList())
-        assertNull(route.directionAt(0.0))
-        val fix = LocationFix(at(30.0, 0.0), accuracyMeters = 5.0, courseDegrees = 90.0, speedMetersPerSecond = 1.3)
-        assertTrue(route.progress(fix).isOffRoute)
-    }
-
-    @Test
-    fun `a walker who left the route stays off it until back near it`() {
-        val route = WalkRoute.of(emptyList(), listOf(at(0.0, 0.0), at(0.0, 100.0)))
-        val leaving = route.progress(LocationFix(at(12.0, 40.0), accuracyMeters = 40.0, courseDegrees = 90.0, speedMetersPerSecond = 1.3))
-        assertTrue(leaving.isOffRoute)
-        val stopped = LocationFix(at(12.0, 40.0), accuracyMeters = 40.0)
-        assertFalse(route.progress(stopped).isOffRoute)
-        assertTrue(route.progress(stopped, wasOffRoute = true).isOffRoute)
-        assertFalse(route.progress(LocationFix(at(8.0, 40.0), accuracyMeters = 40.0), wasOffRoute = true).isOffRoute)
-    }
-
-    @Test
-    fun `a correct turn at a corner is not leaving the route`() {
-        val route = WalkRoute.of(emptyList(), listOf(at(0.0, 0.0), at(0.0, 100.0), at(100.0, 100.0)))
-        val fix = LocationFix(at(11.0, 85.0), accuracyMeters = 40.0, courseDegrees = 90.0, speedMetersPerSecond = 1.3)
-        assertFalse(route.progress(fix).isOffRoute)
     }
 
     @Test

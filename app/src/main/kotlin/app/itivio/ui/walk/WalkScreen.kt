@@ -24,7 +24,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
@@ -45,6 +44,7 @@ import app.itivio.domain.CompassDirection
 import app.itivio.domain.Leg
 import app.itivio.domain.Maneuver
 import app.itivio.domain.WalkInstruction
+import app.itivio.domain.WalkPhase
 import app.itivio.domain.WalkProgress
 import app.itivio.domain.WalkRoute
 import app.itivio.ui.common.IconTile
@@ -67,15 +67,12 @@ private const val DEFAULT_METERS_PER_SECOND = 1.2
 /** The round map buttons (compass, recenter): one size, with `CircleShape`, so they read as one group. */
 private val MapButtonSize = 56.dp
 
-/**
- * Turn-by-turn directions for one walk. [progress] is the device position on the walk, or null without a fix. The app root replaces
- * the walk when the walker leaves it. [onReplan] plans the whole journey again, from its button only.
- */
 @Composable
-fun WalkScreen(
+internal fun WalkScreen(
     wide: Boolean,
     leg: Leg.Street,
-    progress: WalkProgress?,
+    route: WalkRoute,
+    progress: WalkProgress,
     locationGranted: Boolean,
     following: Boolean,
     now: Instant,
@@ -88,9 +85,7 @@ fun WalkScreen(
     onNorthUp: () -> Unit = {},
     onOverview: () -> Unit = {},
 ) {
-    val route = remember(leg) { WalkRoute.of(leg.steps, leg.geometry) }
-    // Off the route, the position on it means nothing; the view keeps the start then.
-    val along = progress?.takeUnless { it.isOffRoute }?.alongMeters ?: 0.0
+    val along = progress.alongMeters
     val index = route.nextInstructionIndex(along)
     val destination = leg.to.name.ifBlank { stringResource(R.string.walk_destination) }
 
@@ -117,9 +112,9 @@ fun WalkScreen(
                     R.drawable.ic_my_location, stringResource(R.string.walk_no_location), null,
                     stringResource(R.string.allow_location), onRequestLocation,
                 )
-                progress?.isOffRoute == true -> Banner(
+                progress.phase == WalkPhase.OFF_ROUTE -> Banner(
                     R.drawable.ic_warning, stringResource(R.string.walk_off_route),
-                    stringResource(R.string.walk_off_route_distance, formatDistance(progress.offRouteMeters)),
+                    progress.deviationMeters?.let { stringResource(R.string.walk_off_route_distance, formatDistance(it)) },
                     stringResource(R.string.walk_replan), onReplan,
                 )
             }

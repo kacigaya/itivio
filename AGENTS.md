@@ -73,7 +73,8 @@ Read `docs/architecture.md` and `docs/design.md` before changing code.
 ## Docker Android accessibility checks
 
 - Container: `velin-android`, image `redroid/redroid:15.0.0_64only-latest`, Android 15 (SDK 35), arm64. Use `sudo -n docker` on this host. Do not restart the container for an app check.
-- ADB target: `127.0.0.1:5555`. Confirm the connected targets with `adb devices -l`.
+- ADB target: `127.0.0.1:5555`. Confirm the connected targets with `adb devices -l`. This host also listed the Android 15 redroid device as `emulator-5554` during the walking checks.
+- For the walking smoke, use a separate debug application ID to keep the installed release data. On Android 15 redroid, MapLibre subscribed to the `fused` provider. The shell accepted its test override after `cmd appops set --uid com.android.shell android:mock_location allow`. Remove the override and restore the earlier app-op values after the test.
 - Screen recordings use `adb shell screenrecord`. The test display runs at 15 Hz with ANGLE and SwiftShader. A 720×1600 display override at 280 dpi preserves the default 1080×2400 layout at 420 dpi. Restore display and navigation settings after recording.
 - TalkBack test package: `com.android.talkback`, service `com.google.android.marvin.talkback.TalkBackService`. It is a local 16.2 source build without native Braille support. Speech engine: `com.reecedunn.espeak` 1.52.0.
 - Save and restore font scale, accessibility services, and the default speech engine. Leave installed test tools available. See `docs/quality.md` for coverage and limits.

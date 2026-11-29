@@ -49,7 +49,6 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import app.itivio.domain.Departure
 import app.itivio.domain.GeoPoint
-import app.itivio.domain.JourneyOptions
 import app.itivio.domain.Journey
 import app.itivio.domain.BoardingHint
 import app.itivio.domain.BoardingRepository
@@ -84,7 +83,8 @@ import app.itivio.ui.map.MapStop
 import app.itivio.ui.map.MapStopsViewModel
 import app.itivio.ui.map.TransitMap
 import app.itivio.ui.map.toFix
-import app.itivio.ui.walk.WalkRerouteViewModel
+import app.itivio.ui.walk.WalkNavigationViewModel
+import app.itivio.ui.walk.WalkSessionKey
 import app.itivio.ui.nearby.NearbyViewModel
 import app.itivio.ui.nearby.rememberNow
 import app.itivio.ui.planner.Endpoint
@@ -98,8 +98,6 @@ import app.itivio.ui.stop.StopPeekHeight
 import app.itivio.ui.stop.StopScreen
 import app.itivio.ui.walk.WalkPeekHeight
 import app.itivio.ui.walk.WalkScreen
-import app.itivio.domain.WalkProgress
-import app.itivio.domain.WalkRoute as WalkPath
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -108,6 +106,7 @@ import org.maplibre.compose.location.HeadingMeasurement
 import org.maplibre.compose.location.HeadingProvider
 import org.maplibre.compose.location.HeadingRequest
 import org.maplibre.compose.location.LocationAccuracy
+import org.maplibre.compose.location.LocationAccuracyAuthorization
 import org.maplibre.compose.location.LocationRequest
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emptyFlow
@@ -121,6 +120,7 @@ import app.itivio.domain.ReminderScheduler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import android.os.Build
+import android.os.SystemClock
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -128,6 +128,7 @@ import android.provider.Settings
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.NotificationManagerCompat
 import app.itivio.domain.StopWidgets
+import app.itivio.domain.TransitMode
 
 @Serializable data object ExploreRoute : NavKey
 @Serializable data class StopRoute(val stopId: String, val name: String, val latitude: Double, val longitude: Double) : NavKey
@@ -146,11 +147,11 @@ private val NavKey.needsSession: Boolean get() = this == ResultsRoute || this is
  * planner ViewModel is scoped to the activity so every screen reads the same session.
  */
 @Composable
-fun ItivioRoot(
+internal fun ItivioRoot(
     planner: PlannerViewModel = koinViewModel(),
     nearby: NearbyViewModel = koinViewModel(),
     mapStops: MapStopsViewModel = koinViewModel(),
-    rerouter: WalkRerouteViewModel = koinViewModel(),
+    navigator: WalkNavigationViewModel = koinViewModel(),
 ) {
     val backStack = rememberNavBackStack(ExploreRoute)
     val state by planner.state.collectAsStateWithLifecycle()
@@ -191,7 +192,9 @@ fun ItivioRoot(
         headingProvider = if (walking) heading else NoHeading,
         headingRequest = WalkHeadingRequest,
     )
-    val locationGranted = locationState.permission is LocationPermission.Granted
+    val permission = locationState.permission
+    val locationGranted = permission is LocationPermission.Granted
+    val approximateLocation = (permission as? LocationPermission.Granted)?.accuracy == LocationAccuracyAuthorization.Approximate
     LaunchedEffect(locationState) {
         snapshotFlow { locationState.lastLocation?.position }.collect { position ->
             userLocation.point.value = position?.let { GeoPoint(it.latitude, it.longitude) }
@@ -215,12 +218,46 @@ fun ItivioRoot(
 
     var trackedJourney by remember { mutableStateOf<Journey?>(null) }
     fun journeyFor(id: String) = trackedJourney?.takeIf { it.id == id } ?: state.journey(id)
-    val reroute by rerouter.reroute.collectAsStateWithLifecycle()
     val plannedWalkLeg = (top as? WalkRoute)?.let { route ->
-        journeyFor(route.journeyId)?.legs?.getOrNull(route.legIndex) as? Leg.Street
+        (journeyFor(route.journeyId)?.legs?.getOrNull(route.legIndex) as? Leg.Street)
+            ?.takeIf { it.mode == TransitMode.WALK }
     }
-    val walkKey = (top as? WalkRoute)?.let { route -> plannedWalkLeg?.let { rerouteKey(route, it, state.options) } }
-    val walkLeg = plannedWalkLeg?.rerouted(walkKey, reroute)
+    val walkKey = remember(top, plannedWalkLeg, state.options) {
+        val route = top as? WalkRoute
+        val leg = plannedWalkLeg
+        if (route == null || leg == null) null else WalkSessionKey(
+            route.journeyId, route.legIndex, leg.from.stopId, leg.from.point, leg.to.stopId, leg.to.point,
+            leg.geometry, leg.steps, state.options,
+        )
+    }
+    val activeWalk by navigator.walk.collectAsStateWithLifecycle()
+    val walk = activeWalk?.takeIf { it.key == walkKey }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(walkKey, lifecycle, locationGranted, approximateLocation) {
+        if (walkKey == null || plannedWalkLeg == null) {
+            navigator.close()
+            return@LaunchedEffect
+        }
+        if (!locationGranted || approximateLocation) {
+            navigator.open(walkKey, plannedWalkLeg)
+            navigator.pause(walkKey)
+            return@LaunchedEffect
+        }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            navigator.open(walkKey, plannedWalkLeg)
+            try {
+                snapshotFlow { locationState.lastLocation to locationState.lastLocationMeasurementMark }
+                    .collect { (measurement, mark) ->
+                        if (measurement != null && mark != null) {
+                            val measuredAt = SystemClock.elapsedRealtime() - mark.elapsedNow().inWholeMilliseconds
+                            navigator.location(walkKey, measurement.toFix(measuredAt))
+                        }
+                    }
+            } finally {
+                navigator.pause(walkKey)
+            }
+        }
+    }
     val mapJourney = when (top) {
         is ItineraryRoute -> journeyFor(top.journeyId)
         ResultsRoute -> {
@@ -237,34 +274,8 @@ fun ItivioRoot(
             shown.second
         }
         // The walking view draws only its walk, from its start to its end.
-        is WalkRoute -> walkLeg?.let { Journey("${top.journeyId}-walk-${top.legIndex}", listOf(it), it.start, it.end, 0) }
+        is WalkRoute -> (walk?.leg ?: plannedWalkLeg)?.let { Journey("${top.journeyId}-walk-${top.legIndex}", listOf(it), it.start, it.end, 0) }
         else -> null
-    }
-    val walkPath = remember(walkLeg) { walkLeg?.let { WalkPath.of(it.steps, it.geometry) } }
-    var walkProgress by remember(walkPath) { mutableStateOf<WalkProgress?>(null) }
-    LaunchedEffect(walkPath, locationState) {
-        val path = walkPath ?: return@LaunchedEffect
-        snapshotFlow { locationState.lastLocation?.toFix() }.collect { fix ->
-            walkProgress = fix?.let { path.progress(it, wasOffRoute = walkProgress?.isOffRoute == true) }
-        }
-    }
-    val offRoute = walkProgress?.isOffRoute == true
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(offRoute, walkKey, walkLeg, lifecycle) {
-        val key = walkKey ?: return@LaunchedEffect
-        val leg = walkLeg ?: return@LaunchedEffect
-        if (!offRoute) return@LaunchedEffect
-        val options = state.options
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            try {
-                while (true) {
-                    locationState.lastLocation?.position?.let { rerouter.reroute(key, leg, GeoPoint(it.latitude, it.longitude), options) }
-                    delay(WalkRerouteViewModel.MIN_INTERVAL.toMillis())
-                }
-            } finally {
-                rerouter.cancel()
-            }
-        }
     }
     val peek = when (top) {
         ResultsRoute -> ResultsPeekHeight
@@ -274,7 +285,7 @@ fun ItivioRoot(
         else -> ExplorePeekHeight
     }
     val stopPoint = (top as? StopRoute)?.let { GeoPoint(it.latitude, it.longitude) }
-    val destinationPoint = stopPoint ?: (state.destination as? Endpoint.Place)?.location?.point?.takeIf { top.needsSession }
+    val destinationPoint = stopPoint ?: (state.destination as? Endpoint.Place)?.location?.point?.takeIf { top.needsSession && !walking }
     var lastNearby by remember { mutableStateOf(nearbyState) }
     if (top == ExploreRoute) SideEffect { lastNearby = nearbyState }
     val mapNearby = if (top == DisruptionsRoute && locationGranted) lastNearby else nearbyState
@@ -307,8 +318,8 @@ fun ItivioRoot(
             areaStops = areaStops,
             focus = stopPoint,
             follow = top is WalkRoute && following,
-            walk = walkPath,
-            walkProgress = walkProgress,
+            walk = walk?.route,
+            walkProgress = walk?.progress,
             northUp = northUp,
             overviewRequest = overviewRequest,
             onBearing = { mapBearing = it.toFloat() },
@@ -513,16 +524,20 @@ fun ItivioRoot(
                             }
                         }
                         entry<WalkRoute> { route ->
-                            val leg = (journeyFor(route.journeyId)?.legs?.getOrNull(route.legIndex) as? Leg.Street)
-                                ?.let { it.rerouted(rerouteKey(route, it, state.options), reroute) }
-                            if (leg == null) {
-                                SessionFallback(wide, state.results) { backStack.pop(planner) }
-                            } else {
+                            val current = keptWhileLeaving(walk)
+                            if (current == null) {
+                                if (top == route && plannedWalkLeg == null) {
+                                    SessionFallback(wide, state.results) { backStack.pop(planner) }
+                                } else {
+                                    MapPanel(wide, peekHeight = WalkPeekHeight) { LoadingState() }
+                                }
+                            } else if (current.key.journeyId == route.journeyId && current.key.legIndex == route.legIndex) {
                                 WalkScreen(
                                     wide = wide,
-                                    leg = leg,
-                                    progress = keptWhileLeaving(walkProgress),
-                                    locationGranted = locationGranted,
+                                    leg = current.leg,
+                                    route = current.route,
+                                    progress = current.progress,
+                                    locationGranted = locationGranted && !approximateLocation,
                                     following = following,
                                     now = now,
                                     onClose = { backStack.pop(planner) },
@@ -537,7 +552,14 @@ fun ItivioRoot(
                                         following = false
                                         overviewRequest++
                                     },
-                                    onRequestLocation = locationState::requestPermission,
+                                    onRequestLocation = {
+                                        if (approximateLocation || (permission as? LocationPermission.NotGranted)?.canRequest == false) {
+                                            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                                .setData(Uri.parse("package:${context.packageName}")))
+                                        } else {
+                                            locationState.requestPermission()
+                                        }
+                                    },
                                     onReplan = {
                                         planner.replanFromHere()
                                         while (backStack.last() != ResultsRoute && backStack.size > 1) backStack.removeAt(backStack.lastIndex)
@@ -613,12 +635,6 @@ private val WalkLocationRequest = LocationRequest(LocationRequest.Standard) {
 }
 
 private val WalkHeadingRequest = HeadingRequest(HeadingRequest.Standard) { minimumInterval = 200.milliseconds }
-
-private fun rerouteKey(route: WalkRoute, planned: Leg.Street, options: JourneyOptions): Any =
-    listOf(route, planned.to.stopId, planned.to.point, options)
-
-private fun Leg.Street.rerouted(key: Any?, reroute: WalkRerouteViewModel.Reroute?): Leg.Street =
-    reroute?.takeIf { key != null && it.key == key }?.leg ?: this
 
 /** Gives no heading, so the compass sensor stays off outside the walking view. */
 private object NoHeading : HeadingProvider {
