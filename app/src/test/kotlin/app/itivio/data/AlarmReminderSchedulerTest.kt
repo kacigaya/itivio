@@ -1,7 +1,9 @@
 package app.itivio.data
 
+import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
+import android.app.NotificationManager
 import androidx.test.core.app.ApplicationProvider
 import app.itivio.data.reminders.AlarmReminderScheduler
 import app.itivio.data.reminders.ReminderReceiver
@@ -94,9 +96,15 @@ class AlarmReminderSchedulerTest {
         reminders.update(journey(delaySeconds = 120))
         assertEquals(leave.plusSeconds(120 - 300).toEpochMilli(), alarms.peekNextScheduledAlarm()!!.triggerAtTime)
 
+        val notifications = shadowOf(context.getSystemService(NotificationManager::class.java))
+        shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        ReminderReceiver().onReceive(context, shadowOf(alarms.peekNextScheduledAlarm()!!.operation).savedIntent)
+        assertEquals(1, notifications.allNotifications.size)
+
         reminders.cancel()
         assertNull(alarms.peekNextScheduledAlarm())
         assertNull(reminders.active.value)
+        assertTrue(notifications.allNotifications.isEmpty())
     }
 
     @Test

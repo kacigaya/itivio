@@ -47,7 +47,7 @@ val dataModule = module {
     }
     single<JourneyOptionsRepository> { DataStoreJourneyOptionsRepository(get()) }
     single<SettingsRepository> { DataStoreSettingsRepository(get()) }
-    single<AppData> { LocalAppData(get<PlacesDatabase>().places(), get()) }
+    single<AppData> { LocalAppData(get<PlacesDatabase>().places(), get(), get()) }
     single<DisruptionWatch> { WorkManagerDisruptionWatch(androidContext()) }
     single<ReminderScheduler> { AlarmReminderScheduler(androidContext(), DataStoreReminderStorage(get())) }
     single<BoardingRepository> {

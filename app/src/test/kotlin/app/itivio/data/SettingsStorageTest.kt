@@ -11,6 +11,7 @@ import app.itivio.data.places.PlacesDatabase
 import app.itivio.data.places.RoomPlacesRepository
 import app.itivio.data.settings.DataStoreSettingsRepository
 import app.itivio.data.settings.LocalAppData
+import app.itivio.domain.ReminderScheduler
 import app.itivio.domain.GeoPoint
 import app.itivio.domain.JourneyOptions
 import app.itivio.domain.Location
@@ -18,11 +19,16 @@ import app.itivio.domain.LocationKind
 import app.itivio.domain.SavedPlaces
 import app.itivio.domain.Shortcut
 import app.itivio.domain.ThemeMode
+import java.time.Instant
+import app.itivio.domain.Journey
+import app.itivio.domain.Reminder
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -93,10 +99,20 @@ class SettingsStorageTest {
         options.save(JourneyOptions(wheelchair = true))
         settings.setTheme(ThemeMode.LIGHT)
 
-        LocalAppData(database.places(), store).deleteAll()
+        val reminder = MutableStateFlow<Reminder?>(Reminder("journey", 5, Instant.EPOCH))
+        val reminders = object : ReminderScheduler {
+            override val active = reminder
+            override fun schedule(journey: Journey, leadMinutes: Int) = Unit
+            override fun update(journey: Journey) = Unit
+            override fun cancel() { reminder.value = null }
+            override fun canScheduleExact() = true
+            override suspend fun restore() = Unit
+        }
+        LocalAppData(database.places(), store, reminders).deleteAll()
 
         assertEquals(SavedPlaces(), places.saved.first())
         assertEquals(JourneyOptions(), options.options.first())
         assertEquals(ThemeMode.SYSTEM, settings.theme.first())
+        assertNull(reminders.active.value)
     }
 }
