@@ -48,6 +48,34 @@ class PlannerViewModelTest {
     }
 
     @Test
+    fun `a new plan from my location waits for the first fix`() = runTest(main.dispatcher) {
+        viewModel.setDestination(Endpoint.Place(location("Zoo")))
+        advanceTimeBy(5_000)
+
+        assertEquals(LoadState.Loading, viewModel.state.value.results)
+        assertTrue(repository.plans.isEmpty())
+
+        val fix = GeoPoint(52.52, 13.405)
+        userLocation.point.value = fix
+        advanceUntilIdle()
+
+        assertEquals(fix, repository.plans.single().from.point)
+        assertTrue(viewModel.state.value.results is LoadState.Ready)
+    }
+
+    @Test
+    fun `selecting an origin cancels the first fix wait`() = runTest(main.dispatcher) {
+        viewModel.setDestination(Endpoint.Place(location("Zoo")))
+        advanceTimeBy(5_000)
+        viewModel.setOrigin(Endpoint.Place(location("Home")))
+        userLocation.point.value = GeoPoint(52.52, 13.405)
+        advanceUntilIdle()
+
+        assertEquals("Home", repository.plans.single().from.name)
+        assertTrue(viewModel.state.value.results is LoadState.Ready)
+    }
+
+    @Test
     fun `an answer that is ready at once skips the loading state`() = runTest(main.dispatcher) {
         userLocation.point.value = GeoPoint(52.52, 13.405)
         viewModel.setDestination(Endpoint.Place(location("Zoo")))
