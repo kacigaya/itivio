@@ -104,7 +104,6 @@ class PlannerViewModel(
     val state: StateFlow<PlannerState> = _state.asStateFlow()
 
     private var planJob: Job? = null
-    private var restoreJob: Job? = null
 
     // Stored options are optional: a storage failure, such as a full disk, must not stop routing.
     // A failed read keeps the defaults, and a failed write keeps the options for this session.
@@ -145,14 +144,7 @@ class PlannerViewModel(
                 results = LoadState.Loading,
             )
         }
-        restoreJob = viewModelScope.launch {
-            // The first location fix comes some seconds after the app starts again.
-            if (Endpoint.MyLocation in listOf(_state.value.origin, _state.value.destination)) {
-                withTimeoutOrNull(LOCATION_WAIT_MILLIS) { userLocation.point.filterNotNull().first() }
-            }
-            restoreJob = null
-            planIfReady()
-        }
+        planIfReady()
     }
 
     private fun save(state: PlannerState) {
@@ -226,8 +218,6 @@ class PlannerViewModel(
     }
 
     private fun cancelRequests() {
-        restoreJob?.cancel()
-        restoreJob = null
         planJob?.cancel()
     }
 
@@ -236,15 +226,20 @@ class PlannerViewModel(
         val destination = current.destination ?: return
         cancelRequests()
         save(current)
-        val from = resolve(current.origin)
-        val to = resolve(destination)
-        if (from == null || to == null) {
-            _state.update { it.copy(results = LoadState.Failed(Failure.NO_LOCATION)) }
-            return
-        }
         _state.update { it.copy(selectedId = null) }
         // Runs at once up to the first wait: a cached plan shows its results with no skeleton frame.
         planJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val point = if (current.origin == Endpoint.MyLocation || destination == Endpoint.MyLocation) {
+                userLocation.point.value ?: withTimeoutOrNull(LOCATION_WAIT_MILLIS) { userLocation.point.filterNotNull().first() }
+            } else {
+                null
+            }
+            val from = resolve(current.origin, point)
+            val to = resolve(destination, point)
+            if (from == null || to == null) {
+                _state.update { it.copy(results = LoadState.Failed(Failure.NO_LOCATION)) }
+                return@launch
+            }
             // The first plan can start before the read of the stored options ends.
             storedOptions.join()
             val request = JourneyRequest(from, to, current.time, current.arriveBy, _state.value.options)
@@ -258,9 +253,9 @@ class PlannerViewModel(
         if (planJob?.isActive == true) _state.update { it.copy(results = LoadState.Loading) }
     }
 
-    private fun resolve(endpoint: Endpoint): Location? = when (endpoint) {
+    private fun resolve(endpoint: Endpoint, point: GeoPoint?): Location? = when (endpoint) {
         is Endpoint.Place -> endpoint.location
-        Endpoint.MyLocation -> userLocation.point.value?.let(::myLocation)
+        Endpoint.MyLocation -> point?.let(::myLocation)
     }
 
     private fun myLocation(point: GeoPoint) =
