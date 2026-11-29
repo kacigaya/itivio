@@ -1,6 +1,7 @@
 package app.itivio.data.alerts
 
 import android.Manifest
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.pm.PackageManager
@@ -85,8 +86,11 @@ class DisruptionAlertWorker(context: Context, params: WorkerParameters) : Corout
         // Only what the rider saw counts as seen, so the alerts over the cap and the alerts of a
         // denied notification permission come back in the next check. The keys of the alerts that
         // ended go, so an alert that comes back notifies again.
-        val current = disruptions.mapTo(mutableSetOf()) { it.alert.notificationKey() }
-        settings.setNotifiedAlerts(notified.intersect(current) + posted)
+        val seen = if (departures.any { it == null }) notified else {
+            val current = disruptions.mapTo(mutableSetOf()) { it.alert.notificationKey() }
+            notified.intersect(current)
+        }
+        settings.setNotifiedAlerts(seen + posted)
         return Result.success()
     }
 
@@ -103,6 +107,8 @@ class DisruptionAlertWorker(context: Context, params: WorkerParameters) : Corout
                 .setName(context.getString(R.string.alerts_channel))
                 .build(),
         )
+        val channel = manager.getNotificationChannel(CHANNEL) ?: return false
+        if (channel.importance == NotificationManager.IMPORTANCE_NONE) return false
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
         val open = launch?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE) }
         val lines = disruption.lines.joinToString(", ") { it.line.name }
