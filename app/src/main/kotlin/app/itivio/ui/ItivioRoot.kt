@@ -171,14 +171,9 @@ internal fun ItivioRoot(
     val context = LocalContext.current
     // A reminder without the notification permission would show nothing, so the app asks first and
     // sets no reminder when the rider says no.
-    var waitingReminder by remember { mutableStateOf<Pair<Journey, Int>?>(null) }
+    var waitingReminderId by rememberSaveable { mutableStateOf<String?>(null) }
+    var waitingReminderLead by rememberSaveable { mutableIntStateOf(0) }
     var reminderBlocked by remember { mutableStateOf(false) }
-    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        val waiting = waitingReminder
-        waitingReminder = null
-        reminderBlocked = !granted
-        if (granted && waiting != null) reminders.schedule(waiting.first, waiting.second)
-    }
     val notificationsAllowed =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || NotificationManagerCompat.from(context).areNotificationsEnabled()
     val userLocation = koinInject<UserLocation>()
@@ -219,6 +214,12 @@ internal fun ItivioRoot(
 
     var trackedJourney by remember { mutableStateOf<Journey?>(null) }
     fun journeyFor(id: String) = trackedJourney?.takeIf { it.id == id } ?: state.journey(id)
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val waitingId = waitingReminderId
+        waitingReminderId = null
+        reminderBlocked = !granted
+        if (granted && waitingId != null) journeyFor(waitingId)?.let { journey -> reminders.schedule(journey, waitingReminderLead) }
+    }
     val plannedWalkLeg = (top as? WalkRoute)?.let { route ->
         (journeyFor(route.journeyId)?.legs?.getOrNull(route.legIndex) as? Leg.Street)
             ?.takeIf { it.mode == TransitMode.WALK }
@@ -496,7 +497,8 @@ internal fun ItivioRoot(
                                                 reminders.schedule(visible, lead)
                                             }
                                             else -> {
-                                                waitingReminder = visible to lead
+                                                waitingReminderId = visible.id
+                                                waitingReminderLead = lead
                                                 notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                                             }
                                         }
