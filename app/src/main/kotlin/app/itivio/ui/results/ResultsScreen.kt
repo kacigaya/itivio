@@ -236,7 +236,6 @@ private fun ResultsList(
                             title = stringResource(R.string.results_empty_title),
                             body = stringResource(R.string.results_empty_body),
                         )
-                        FilledTonalButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
                         FilledTonalButton(onClick = onPickTime) {
                             Icon(painterResource(R.drawable.ic_schedule), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
                             Spacer(Modifier.width(ButtonDefaults.IconSpacing))

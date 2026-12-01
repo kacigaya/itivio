@@ -40,14 +40,15 @@ class LineTimesViewModel(
     )
     private var shownFor: List<LegKey>? = null
     private var shown = emptyMap<Int, List<Departure>>()
+    private var requestedId: String? = null
+    private var requestedAt: Instant? = null
+    private var requestedLegs: List<LegKey>? = null
 
     /** An eligible leg has no entry until the first round completes, including an empty or failed result. All legs get their entry together. */
     val times: StateFlow<Map<Int, List<Departure>>> = journey
         .transformLatest { (journey, notBefore) ->
-            val legs = journey?.legs.orEmpty().mapIndexedNotNull { index, leg ->
-                (leg as? Leg.Transit)?.takeIf { it.from.stopId != null }?.let { index to it }
-            }
-            val key = legs.map { (index, leg) -> LegKey(index, leg.from.stopId, leg.line, leg.directionId, leg.to.stopId, leg.to.stationId) }
+            val legs = transitLegs(journey)
+            val key = legKey(legs)
             if (key != shownFor) {
                 shownFor = key
                 shown = emptyMap()
@@ -70,8 +71,21 @@ class LineTimesViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     fun show(journey: Journey, notBefore: Instant? = null) {
+        val key = legKey(transitLegs(journey))
+        if (journey.id == requestedId && notBefore == requestedAt && key == requestedLegs) return
+        requestedId = journey.id
+        requestedAt = notBefore
+        requestedLegs = key
         this.journey.value = journey to notBefore
     }
+
+    private fun transitLegs(journey: Journey?): List<Pair<Int, Leg.Transit>> =
+        journey?.legs.orEmpty().mapIndexedNotNull { index, leg ->
+            (leg as? Leg.Transit)?.takeIf { it.from.stopId != null }?.let { index to it }
+        }
+
+    private fun legKey(legs: List<Pair<Int, Leg.Transit>>): List<LegKey> =
+        legs.map { (index, leg) -> LegKey(index, leg.from.stopId, leg.line, leg.directionId, leg.to.stopId, leg.to.stationId) }
 
     private fun readyAt(journey: Journey, index: Int, now: Instant): Instant {
         val previous = (0 until index).lastOrNull { journey.legs[it] is Leg.Transit }

@@ -79,6 +79,7 @@ class NoRoutesActionsTest {
     fun `no routes with default options offers only another time`() {
         show(JourneyOptions())
         compose.onNodeWithText("Change the time").assertExists()
+        compose.onNodeWithText("Try again").assertDoesNotExist()
         compose.onNodeWithText("Reset journey options").assertDoesNotExist()
     }
 }

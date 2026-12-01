@@ -17,6 +17,7 @@ import app.itivio.domain.Reminder
 import app.itivio.domain.Stop
 import app.itivio.domain.StopTime
 import app.itivio.domain.TransitMode
+import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -57,6 +58,19 @@ class AlarmReminderSchedulerTest {
 
         override suspend fun clear() {
             stored = null
+        }
+    }
+
+    /** A damaged `settings` file: every access of the storage fails. */
+    private class FailingStorage : ReminderStorage {
+        override suspend fun read(): StoredReminder? = throw IOException()
+
+        override suspend fun save(stored: StoredReminder) {
+            throw IOException()
+        }
+
+        override suspend fun clear() {
+            throw IOException()
         }
     }
 
@@ -149,6 +163,23 @@ class AlarmReminderSchedulerTest {
         val alarm = alarms.peekNextScheduledAlarm()!!
         assertEquals(leave.minusSeconds(300).toEpochMilli(), alarm.triggerAtTime)
         assertEquals("U2 towards Ruhleben", shadowOf(alarm.operation).savedIntent.getStringExtra(ReminderReceiver.TEXT))
+    }
+
+    @Test
+    fun `a storage failure is harmless and the state stays sane`() = runBlocking {
+        val reminders = scheduler(storage = FailingStorage())
+        assertNull(reminders.active.value)
+
+        reminders.schedule(journey(), leadMinutes = 5)
+        assertEquals(leave.minusSeconds(300), reminders.active.value?.at)
+        assertEquals(leave.minusSeconds(300).toEpochMilli(), alarms.peekNextScheduledAlarm()!!.triggerAtTime)
+
+        reminders.restore()
+        assertEquals(leave.minusSeconds(300), reminders.active.value?.at)
+
+        reminders.cancel()
+        assertNull(reminders.active.value)
+        assertNull(alarms.peekNextScheduledAlarm())
     }
 
     @Test

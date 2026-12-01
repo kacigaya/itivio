@@ -115,6 +115,26 @@ class WalkNavigationTest {
     }
 
     @Test
+    fun `band fixes while off route keep the deviation and rejoin across the band`() {
+        val trace = trace()
+        repeat(2) { trace.fix(point(40)) }
+        for (y in 20..48 step 4) trace.fix(point(40, y))
+        assertEquals(WalkPhase.OFF_ROUTE, trace.phase)
+        assertEquals(48.0, trace.navigation.progress.deviationMeters ?: -1.0, 0.5)
+        trace.fix(point(40, 32))
+        trace.fix(point(40, 24))
+        trace.fix(point(40, 15))
+        assertEquals(WalkPhase.OFF_ROUTE, trace.phase)
+        assertEquals(15.0, trace.navigation.progress.deviationMeters ?: -1.0, 0.5)
+        trace.fix(point(40, 8))
+        trace.fix(point(40, 12))
+        trace.fix(point(40, 8))
+        assertEquals(WalkPhase.GUIDING, trace.phase)
+        assertNull(trace.navigation.progress.deviationMeters)
+        assertEquals(40.0, trace.along, 0.1)
+    }
+
+    @Test
     fun `a shortcut can rejoin far ahead after leaving the route`() {
         val path = WalkRoute.of(emptyList(), listOf(point(0), point(100), point(100, 70), point(0, 70)))
         val trace = trace(path)

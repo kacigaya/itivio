@@ -26,10 +26,12 @@ import app.itivio.domain.notificationKey
 import app.itivio.ui.FakePlacesRepository
 import app.itivio.ui.FakeRoutingRepository
 import java.time.Instant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.startKoin
@@ -189,6 +191,17 @@ class DisruptionAlertWorkerTest {
 
         assertEquals(ListenableWorker.Result.success(), run())
         assertEquals(0, notifications.allNotifications.size)
+    }
+
+    @Test
+    fun `a cancelled check stops instead of swallowing the cancellation`() {
+        start(alerts = true)
+        routing.stopResult = { throw CancellationException() }
+        try {
+            run()
+            fail()
+        } catch (_: CancellationException) {
+        }
     }
 
     @Test

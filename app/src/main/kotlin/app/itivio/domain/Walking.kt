@@ -90,7 +90,7 @@ class WalkRoute(val points: List<GeoPoint>, val instructions: List<WalkInstructi
      * next maneuver ahead. The arrival is the last one.
      */
     fun nextInstructionIndex(alongMeters: Double): Int {
-        if (alongMeters < START_RADIUS_METERS) return 0
+        if (alongMeters < START_RADIUS_METERS.coerceAtMost(lengthMeters)) return 0
         val next = instructions.indexOfFirst { it.startMeters > alongMeters }
         return if (next >= 0) next else instructions.lastIndex
     }
@@ -288,7 +288,7 @@ class WalkRoute(val points: List<GeoPoint>, val instructions: List<WalkInstructi
             StepKind.ELEVATOR -> Maneuver.ELEVATOR
         }
 
-        private fun Maneuver.isTurn() = this != Maneuver.DEPART && this != Maneuver.STAIRS && this != Maneuver.ELEVATOR && this != Maneuver.ARRIVE
+        private fun Maneuver.isTurn() = this != Maneuver.DEPART && this != Maneuver.STRAIGHT && this != Maneuver.STAIRS && this != Maneuver.ELEVATOR && this != Maneuver.ARRIVE
 
         private const val METERS_PER_DEGREE = 111_320.0
 

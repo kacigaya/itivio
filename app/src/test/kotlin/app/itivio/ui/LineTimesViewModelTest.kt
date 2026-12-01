@@ -91,6 +91,25 @@ class LineTimesViewModelTest {
     }
 
     @Test
+    fun `a live refresh of the same journey and time does not re-request`() = runTest(main.dispatcher) {
+        repository.lineResult = { listOf(departure(8)) }
+        viewModel.times.launchIn(backgroundScope)
+        val planned = journey(ride("a", 8))
+        viewModel.show(planned)
+        runCurrent()
+        assertEquals(1, repository.lineCalls.size)
+
+        val late = planned.copy(legs = listOf((planned.legs[0] as Leg.Transit).copy(start = StopTime(at(8).scheduled, at(10).scheduled))))
+        viewModel.show(late)
+        runCurrent()
+        assertEquals(1, repository.lineCalls.size)
+
+        viewModel.show(planned, notBefore = at(30).scheduled)
+        runCurrent()
+        assertEquals(2, repository.lineCalls.size)
+    }
+
+    @Test
     fun `changed direction or alighting stop clears old choices`() = runTest(main.dispatcher) {
         viewModel.times.launchIn(backgroundScope)
         val original = ride("a", 8)

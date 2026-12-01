@@ -28,6 +28,7 @@ import app.itivio.domain.disruptionsOf
 import app.itivio.domain.notificationKey
 import app.itivio.domain.stopIds
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -72,7 +73,17 @@ class DisruptionAlertWorker(context: Context, params: WorkerParameters) : Corout
         val stops = places.saved.first().stopIds()
         if (stops.isEmpty()) return Result.success()
         val departures = coroutineScope {
-            stops.map { stopId -> async { runCatching { repository.stopDepartures(stopId, STOP_SCAN, withAlerts = true) }.getOrNull() } }
+            stops.map { stopId ->
+                async {
+                    try {
+                        repository.stopDepartures(stopId, STOP_SCAN, withAlerts = true)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+            }
                 .awaitAll()
         }
         // A wrong answer costs one period, not a burst of retries against a community server.

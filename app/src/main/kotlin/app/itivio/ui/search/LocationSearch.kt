@@ -384,6 +384,7 @@ private fun SearchOverlay(
     val open by remember(state) {
         derivedStateOf { state.targetValue == SearchBarValue.Expanded || state.progress > 0f }
     }
+    var dragging by remember { mutableStateOf(false) }
     var self by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val insets = WindowInsets.safeDrawing
     val scheme = MaterialTheme.colorScheme
@@ -393,13 +394,16 @@ private fun SearchOverlay(
     LaunchedEffect(state) {
         snapshotFlow { state.targetValue }.collect { if (it == SearchBarValue.Expanded) focus.requestFocus() }
     }
-    PredictiveBackHandler(enabled = open) { gesture ->
+    PredictiveBackHandler(enabled = dragging || state.targetValue == SearchBarValue.Expanded) { gesture ->
+        dragging = true
         try {
             gesture.collect { state.snapTo(1f - SearchBackPreview * BackGestureEasing.transform(it.progress)) }
             scope.launch { state.animateToCollapsed() }
         } catch (cancelled: CancellationException) {
             scope.launch { state.animateToExpanded() }
             throw cancelled
+        } finally {
+            dragging = false
         }
     }
 

@@ -116,12 +116,18 @@ internal class WalkNavigation(private val route: WalkRoute, private val destinat
             return
         }
         deviation = Evidence()
-        progress = progress.copy(deviationMeters = null)
+        progress = if (progress.phase == WalkPhase.OFF_ROUTE) {
+            progress.copy(deviationMeters = nearest.distanceMeters)
+        } else {
+            progress.copy(deviationMeters = null)
+        }
         val candidate = local?.takeIf { it.distanceMeters <= inner && it.distanceMeters <= nearest.distanceMeters + 3.0 }
             ?: nearest.takeIf { it.distanceMeters <= inner }?.let { resolve(fix, it, accuracy) }
         if (candidate == null) {
-            rejoin = Evidence()
-            arrival = Evidence()
+            if (progress.phase != WalkPhase.OFF_ROUTE) {
+                rejoin = Evidence()
+                arrival = Evidence()
+            }
             return
         }
 

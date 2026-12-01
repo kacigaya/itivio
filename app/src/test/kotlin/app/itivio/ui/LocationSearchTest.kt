@@ -2,8 +2,14 @@ package app.itivio.ui
 
 import android.app.Application
 import android.os.Looper
+import androidx.activity.BackEventCompat
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SearchBarState
+import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.test.assertCountEquals
@@ -179,6 +185,47 @@ class LocationSearchTest {
             assertEquals(Endpoint.Place(near), picked)
             assertTrue(places.saved.value.recents.isEmpty())
         }
+    }
+
+    @Test
+    fun `a back during the collapse reaches the screen beneath`() {
+        val viewModel = SearchViewModel(FakeRoutingRepository(), UserLocation())
+        val placesViewModel = SavedPlacesViewModel(FakePlacesRepository())
+        lateinit var back: OnBackPressedDispatcher
+        var search: SearchBarState? = null
+        var beneath = 0
+        compose.setContent {
+            back = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
+            ItivioTheme(dynamicColor = false) {
+                BackHandler { beneath += 1 }
+                val state = rememberSearchBarState()
+                val text = rememberTextFieldState()
+                LaunchedEffect(Unit) { state.animateToExpanded() }
+                search = state
+                LocationSearchView(
+                    state, text, "Destination", offerMyLocation = false, onPick = {},
+                    viewModel = viewModel, places = placesViewModel,
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+
+        compose.runOnIdle {
+            back.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT))
+            back.dispatchOnBackProgressed(BackEventCompat(0f, 0f, 0.5f, BackEventCompat.EDGE_LEFT))
+        }
+        compose.runOnIdle { back.onBackPressed() }
+        compose.mainClock.advanceTimeBy(64)
+        compose.runOnIdle {
+            val state = checkNotNull(search)
+            assertEquals(SearchBarValue.Collapsed, state.targetValue)
+            assertTrue(state.progress > 0f)
+            assertEquals(0, beneath)
+        }
+
+        compose.runOnIdle { back.onBackPressed() }
+        compose.runOnIdle { assertEquals(1, beneath) }
     }
 
     private fun showSearch(places: FakePlacesRepository, nearby: List<StopDepartures> = emptyList(), onPick: (Endpoint) -> Unit) {

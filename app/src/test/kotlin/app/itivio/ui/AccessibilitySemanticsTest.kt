@@ -151,6 +151,25 @@ class AccessibilitySemanticsTest {
 
 
     @Test
+    fun `a cancelled next departure shows the clock time and not a countdown`() {
+        val now = Instant.parse("2026-11-09T10:00:00Z")
+        val stop = Stop("Station", GeoPoint(52.5, 13.4), zone = ZoneId.of("UTC"))
+        val time = StopTime(now.plusSeconds(300), now.plusSeconds(300))
+        val departure = Departure(stop, Line("R"), TransitMode.RAIL, "Destination", time, true, "trip")
+        compose.setContent {
+            ItivioTheme(dynamicColor = false) {
+                CompositionLocalProvider(LocalTimeFormatter provides DateTimeFormatter.ofPattern("HH:mm")) {
+                    DeparturesCard(listOf(departure), now)
+                }
+            }
+        }
+        compose.onAllNodesWithContentDescription("In ", substring = true).assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("Live", substring = true).assertCountEquals(0)
+        compose.onNodeWithContentDescription("10:05, Scheduled", substring = true).assertIsDisplayed()
+    }
+
+
+    @Test
     fun `walking directions has one spoken name and keeps its action`() {
         val start = StopTime(Instant.parse("2026-11-09T10:00:00Z"))
         val end = StopTime(start.scheduled.plusSeconds(300))

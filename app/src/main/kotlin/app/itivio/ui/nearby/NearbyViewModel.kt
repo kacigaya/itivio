@@ -57,7 +57,7 @@ class NearbyViewModel(
         combine(userLocation.point.distinctUntilChanged { a, b -> closeTogether(a, b, MOVE_METERS) }, retries) { point, _ -> point }
             .transformLatest { point ->
                 if (point == null) {
-                    emit(LoadState.Idle)
+                    if (shown == null) emit(LoadState.Idle)
                     return@transformLatest
                 }
                 while (true) {

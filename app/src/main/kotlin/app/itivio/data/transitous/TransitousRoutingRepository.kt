@@ -22,6 +22,8 @@ import io.ktor.client.request.parameter
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
@@ -261,7 +263,7 @@ class TransitousRoutingRepository(
     }
 
     private suspend fun <T> mapped(block: suspend () -> T): T = try {
-        block()
+        withContext(Dispatchers.Default) { block() }
     } catch (e: CancellationException) {
         throw e
     } catch (e: RoutingException) {

@@ -118,6 +118,25 @@ class WalkRouteTest {
     }
 
     @Test
+    fun `a route shorter than the start radius reaches the arrival`() {
+        val route = WalkRoute.of(emptyList(), listOf(at(0.0, 0.0), at(10.0, 0.0)))
+        assertEquals(listOf(Maneuver.DEPART, Maneuver.ARRIVE), route.maneuvers())
+        assertEquals(0, route.nextInstructionIndex(0.0))
+        assertEquals(1, route.nextInstructionIndex(route.lengthMeters))
+    }
+
+    @Test
+    fun `a short hallway after stairs keeps the turn at its own place`() {
+        val before = steps(0.0 to 0.0, 0.0 to 39.0, size = 3.0)
+        val stairs = WalkStep(null, listOf(at(0.0, 39.0), at(0.0, 45.0)), kind = StepKind.STAIRS)
+        val hallway = steps(0.0 to 45.0, 0.0 to 54.0, size = 3.0)
+        val after = steps(0.0 to 54.0, 51.0 to 54.0, size = 3.0)
+        val route = WalkRoute.of(before + stairs + hallway + after, emptyList())
+        assertEquals(listOf(Maneuver.DEPART, Maneuver.STAIRS, Maneuver.STRAIGHT, Maneuver.RIGHT, Maneuver.ARRIVE), route.maneuvers())
+        assertEquals(54.0, route.instructions[3].startMeters, 1.0)
+    }
+
+    @Test
     fun `turn angles map to maneuvers on both sides`() {
         assertEquals(Maneuver.STRAIGHT, WalkRoute.turn(20.0))
         assertEquals(Maneuver.SLIGHT_LEFT, WalkRoute.turn(-45.0))

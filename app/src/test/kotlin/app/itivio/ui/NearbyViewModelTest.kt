@@ -155,6 +155,25 @@ class NearbyViewModelTest {
     }
 
     @Test
+    fun `lost location fix after the first list keeps the ready list`() = runTest(main.dispatcher) {
+        val departure = departure("Zoo", "zoo", scheduledMinutes = 10)
+        repository.nearbyResult = { listOf(departure) }
+        userLocation.point.value = point
+        viewModel.departures.launchIn(backgroundScope)
+        runCurrent()
+        val ready = LoadState.Ready(listOf(StopDepartures("Zoo", listOf(departure), distanceMeters = 0.0)))
+        assertEquals(ready, viewModel.departures.value)
+
+        userLocation.point.value = null
+        runCurrent()
+        advanceTimeBy(REFRESH_MILLIS * 2)
+        runCurrent()
+
+        assertEquals(ready, viewModel.departures.value)
+        assertEquals(listOf(point), repository.nearbyCalls)
+    }
+
+    @Test
     fun `requests stop after the last collector leaves and the subscription timeout passes`() = runTest(main.dispatcher) {
         userLocation.point.value = point
         val collector = viewModel.departures.launchIn(backgroundScope)

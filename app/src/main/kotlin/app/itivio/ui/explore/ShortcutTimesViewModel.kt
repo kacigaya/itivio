@@ -53,7 +53,7 @@ class ShortcutTimesViewModel(
     /** The times of the last plan, so a move inside [MIN_INTERVAL] keeps them on the buttons. */
     private var planned: Map<Shortcut, Duration> = emptyMap()
     private var lastPlan: Long? = null
-    private var lastTargets: Pair<List<Location>, JourneyOptions>? = null
+    private var plannedTargets: Pair<List<Location>, JourneyOptions>? = null
 
     val times: StateFlow<Map<Shortcut, Duration>> =
         settings.shortcutTimes.catch { emit(false) }.distinctUntilChanged().flatMapLatest { on ->
@@ -67,17 +67,17 @@ class ShortcutTimesViewModel(
                 .mapLatest { (point, shortcuts, options) ->
                     if (point == null) {
                         planned = emptyMap()
+                        plannedTargets = null
                         return@mapLatest emptyMap()
                     }
                     val targets = shortcuts.map { it.second }
                     val now = elapsedMillis()
                     // Transitous is a community server: a move waits for the interval, but a new
                     // place or a new option plans at once.
-                    if (targets to options == lastTargets && lastPlan?.let { now - it < MIN_INTERVAL.toMillis() } == true) {
+                    if (targets to options == plannedTargets && lastPlan?.let { now - it < MIN_INTERVAL.toMillis() } == true) {
                         return@mapLatest planned
                     }
                     lastPlan = now
-                    lastTargets = targets to options
                     val from = Location(PlannerViewModel.MY_LOCATION_ID, "", LocationKind.PLACE, point)
                     planned = coroutineScope {
                         shortcuts.map { (shortcut, place) ->
@@ -91,6 +91,7 @@ class ShortcutTimesViewModel(
                             }
                         }.awaitAll().filterNotNull().toMap()
                     }
+                    plannedTargets = targets to options
                     planned
                 }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
