@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.itivio.R
 import app.itivio.domain.Departure
+import app.itivio.domain.StopTime
 import app.itivio.ui.common.DepartureCountdown
 import app.itivio.ui.common.FailureState
 import app.itivio.ui.common.LoadState
@@ -44,7 +45,9 @@ import app.itivio.ui.common.TimeText
 import app.itivio.ui.common.clockMinutesUntil
 import app.itivio.ui.common.laterDeparturesText
 import app.itivio.ui.common.formatDistance
+import app.itivio.ui.common.formatTime
 import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.delay
 
 /** The current time, updated often enough for minute countdowns. */
@@ -265,7 +268,11 @@ private fun LineRow(departures: List<Departure>, now: Instant) {
         }
         Column(horizontalAlignment = Alignment.End) {
             val minutes = clockMinutesUntil(now, next.time.best)
-            if (minutes < 60) DepartureCountdown(next.time, next.stop.zone, minutes) else TimeText(next.time, next.stop.zone, emphasized = true)
+            when {
+                next.cancelled -> CancelledTimeText(next.time, next.stop.zone)
+                minutes < 60 -> DepartureCountdown(next.time, next.stop.zone, minutes)
+                else -> TimeText(next.time, next.stop.zone, emphasized = true)
+            }
             laterDeparturesText(departures.drop(1).filterNot { it.cancelled }.take(LATER_DEPARTURES).map { it.time.best }, departures.first().stop.zone, now)?.let {
                 Text(
                     it,
@@ -277,5 +284,22 @@ private fun LineRow(departures: List<Departure>, now: Instant) {
             }
         }
     }
+}
+
+@Composable
+private fun CancelledTimeText(time: StopTime, zone: ZoneId?) {
+    val best = formatTime(time.best, zone)
+    val scheduled = formatTime(time.scheduled, zone)
+    val scheduledLabel = stringResource(R.string.scheduled)
+    val wasLabel = stringResource(R.string.scheduled_time_was, scheduled)
+    val description = listOfNotNull(best, scheduledLabel, wasLabel.takeIf { best != scheduled }).joinToString(", ")
+    Text(
+        best,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Normal,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textDecoration = TextDecoration.LineThrough,
+        modifier = Modifier.clearAndSetSemantics { contentDescription = description },
+    )
 }
 
