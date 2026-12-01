@@ -139,7 +139,8 @@ internal fun WalkScreen(
         },
     ) {
         val remaining = (route.lengthMeters - along).coerceAtLeast(0.0)
-        val speed = (leg.distanceMeters / leg.duration.seconds.coerceAtLeast(1)).takeIf { leg.distanceMeters > 0 } ?: DEFAULT_METERS_PER_SECOND
+        val seconds = leg.duration.seconds
+        val speed = if (leg.distanceMeters > 0 && seconds > 0) leg.distanceMeters / seconds else DEFAULT_METERS_PER_SECOND
         val left = Duration.ofSeconds((remaining / speed).toLong())
         val done = if (route.lengthMeters > 0) (along / route.lengthMeters).toFloat().coerceIn(0f, 1f) else 0f
         Summary(left, remaining, now.plus(left), leg, done, onClose, onOverview)
