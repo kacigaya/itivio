@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.itivio.R
 
+import app.itivio.domain.Alert
 import app.itivio.domain.AlertCause
 import app.itivio.domain.AlertEffect
 import app.itivio.domain.AlertSeverity
@@ -135,7 +136,7 @@ private fun LazyListScope.group(key: String, title: Int, disruptions: List<Disru
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 4.dp).semantics { heading() },
         )
     }
-    itemsIndexed(stackedDisruptions(disruptions), key = { index, _ -> "$key-$index" }) { _, stack ->
+    itemsIndexed(stackedDisruptions(disruptions), key = { _, stack -> "$key-${alertKey(stack.first().alert)}" }) { _, stack ->
         val modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
         if (compact) CompactDisruption(stack, now, modifier) else DisruptionCard(stack, now, modifier)
     }
@@ -261,11 +262,11 @@ private fun DisruptionCard(stack: List<Disruption>, now: Instant, modifier: Modi
     val scheme = MaterialTheme.colorScheme
     val severe = first.alert.level == AlertSeverity.SEVERE
     val single = stack.size == 1
-    val opened = rememberSaveable(saver = listSaver(save = { it.toList() }, restore = { it.toMutableStateList() })) { mutableStateListOf<Int>() }
+    val opened = rememberSaveable(saver = listSaver(save = { it.toList() }, restore = { it.toMutableStateList() })) { mutableStateListOf<String>() }
     var headerClipped by remember { mutableStateOf(false) }
     val expandable = single && plainDescription(first.alert.description).let { it.isNotEmpty() && it != first.alert.header }
-    fun isOpen(index: Int) = index in opened
-    fun toggle(index: Int) { if (!opened.remove(index)) opened.add(index) }
+    fun isOpen(alert: Alert) = alertKey(alert) in opened
+    fun toggle(alert: Alert) { if (!opened.remove(alertKey(alert))) opened.add(alertKey(alert)) }
     Surface(
         color = scheme.surfaceContainerHigh,
         contentColor = scheme.onSurface,
@@ -281,19 +282,19 @@ private fun DisruptionCard(stack: List<Disruption>, now: Instant, modifier: Modi
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
-                        .then(if (single) Modifier.clickable(enabled = expandable || headerClipped || isOpen(0), onClickLabel = openLabel(isOpen(0))) { toggle(0) } else Modifier)
+                        .then(if (single) Modifier.clickable(enabled = expandable || headerClipped || isOpen(first.alert), onClickLabel = openLabel(isOpen(first.alert))) { toggle(first.alert) } else Modifier)
                         .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = if (severe) 16.dp else 0.dp),
                 ) {
                     StackHeader(stack, 6.dp)
-                    if (single) Header(first.alert.header, isOpen(0)) { headerClipped = it }
+                    if (single) Header(first.alert.header, isOpen(first.alert)) { headerClipped = it }
                 }
             }
             stack.forEachIndexed { index, disruption ->
                 if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = scheme.outlineVariant)
                 AlertBody(
-                    disruption, now, open = isOpen(index), showHeader = !single,
+                    disruption, now, open = isOpen(disruption.alert), showHeader = !single,
                     top = if (single && severe) 12.dp else if (single) 8.dp else 12.dp,
-                    onToggle = { toggle(index) },
+                    onToggle = { toggle(disruption.alert) },
                 )
             }
         }
@@ -317,6 +318,12 @@ private fun Header(header: String, open: Boolean, onClipped: (Boolean) -> Unit =
 
 private fun plainDescription(html: String): String = AnnotatedString.fromHtml(html).text.trim().replace(BlankLines, "\n")
 
+private fun alertKey(alert: Alert): String {
+    val parts = mutableListOf(alert.header, alert.description, alert.url, alert.severity.name, alert.effect?.name, alert.cause?.name)
+    alert.impactPeriods.forEach { parts.add("${it.start?.toEpochMilli()}-${it.end?.toEpochMilli()}") }
+    return parts.joinToString("\u0000")
+}
+
 /** One alert of a stack: its header when the stack has more than one, then its details. A tap opens it. */
 @Composable
 private fun AlertBody(disruption: Disruption, now: Instant, open: Boolean, showHeader: Boolean, top: Dp, onToggle: () -> Unit) {
@@ -325,7 +332,7 @@ private fun AlertBody(disruption: Disruption, now: Instant, open: Boolean, showH
     // The provider can send HTML. The text is shown, and no link in it is followed. Paragraphs
     // become single line breaks, so the closed card does not spend its lines on blank ones.
     val description = remember(alert.description) { plainDescription(alert.description) }
-    val canOpen = description.isNotEmpty() || showHeader
+    val canOpen = open || showHeader || (description.isNotEmpty() && description != alert.header)
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
