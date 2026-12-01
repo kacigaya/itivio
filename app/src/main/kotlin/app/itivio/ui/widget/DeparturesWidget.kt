@@ -116,8 +116,9 @@ class DeparturesWidget : GlanceAppWidget(), KoinComponent {
                 preferences[LAST_UPDATED] = fetched.first.toEpochMilli()
             }
         }
-        // A failed request keeps the last answer, with the time it arrived.
-        val rows = fetched?.second ?: state[LAST_ROWS]?.let(::rowsOf)
+        // A failed request keeps the last answer, with the time it arrived, less the departures
+        // that have left since.
+        val rows = fetched?.second ?: state[LAST_ROWS]?.let { rowsOf(it, Instant.now()) }
         val updated = fetched?.first ?: state[LAST_UPDATED]?.let(Instant::ofEpochMilli)
         val time = DateFormat.getTimeFormat(context)
         provideContent {
@@ -135,8 +136,12 @@ class DeparturesWidget : GlanceAppWidget(), KoinComponent {
         const val FETCH_TIMEOUT_MILLIS = 10_000L
         val json = Json { ignoreUnknownKeys = true }
 
-        /** The stored rows, or null when the file holds none: a fresh widget has no answer yet. */
-        fun rowsOf(stored: String): List<WidgetRow>? = runCatching { json.decodeFromString<List<WidgetRow>>(stored) }.getOrNull()
+        /**
+         * The stored rows that have not left yet, or null when the file holds none: a fresh widget
+         * has no answer yet.
+         */
+        fun rowsOf(stored: String, now: Instant): List<WidgetRow>? =
+            runCatching { json.decodeFromString<List<WidgetRow>>(stored) }.getOrNull()?.filter { !Instant.ofEpochMilli(it.at).isBefore(now) }
     }
 }
 
