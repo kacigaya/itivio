@@ -140,6 +140,26 @@ class ShortcutTimesViewModelTest {
     }
 
     @Test
+    fun `a fix that returns within the interval plans again`() = runTest(main.dispatcher) {
+        val viewModel = viewModel()
+        collectShortcutTimes(viewModel)
+        userLocation.point.value = GeoPoint(52.52, 13.405)
+        runCurrent()
+        assertEquals(2, repository.plans.size)
+
+        userLocation.point.value = null
+        runCurrent()
+        assertTrue(viewModel.times.value.isEmpty())
+        assertEquals(2, repository.plans.size)
+
+        userLocation.point.value = GeoPoint(52.52, 13.405)
+        runCurrent()
+
+        assertEquals(4, repository.plans.size)
+        assertEquals(mapOf(Shortcut.HOME to Duration.ofMinutes(25), Shortcut.WORK to Duration.ofMinutes(25)), viewModel.times.value)
+    }
+
+    @Test
     fun `a failed request leaves out its shortcut`() = runTest(main.dispatcher) {
         repository.planResult = { request ->
             if (request.to.name == "Office") throw RoutingException.Server(503)
