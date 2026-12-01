@@ -51,6 +51,34 @@ class SavedPlacesViewModelTest {
         assertEquals(null, repository.saved.value.work)
     }
 
+    @Test
+    fun `two quick favorite toggles end up removed`() = runTest(main.dispatcher) {
+        val place = FakeRoutingRepository.location("Alexanderplatz")
+        val repository = FakePlacesRepository()
+        val viewModel = SavedPlacesViewModel(repository)
+        viewModel.saved.launchIn(backgroundScope)
+
+        viewModel.toggleFavorite(place)
+        viewModel.toggleFavorite(place)
+        advanceUntilIdle()
+
+        assertEquals(false, repository.saved.value.isFavorite(place))
+    }
+
+    @Test
+    fun `two quick shortcut toggles end up removed`() = runTest(main.dispatcher) {
+        val place = FakeRoutingRepository.location("Office")
+        val repository = FakePlacesRepository()
+        val viewModel = SavedPlacesViewModel(repository)
+        viewModel.saved.launchIn(backgroundScope)
+
+        viewModel.toggleShortcut(Shortcut.WORK, place)
+        viewModel.toggleShortcut(Shortcut.WORK, place)
+        advanceUntilIdle()
+
+        assertEquals(null, repository.saved.value.work)
+    }
+
     private class BrokenPlacesRepository : PlacesRepository {
         override val saved: Flow<SavedPlaces> = flow { throw SQLiteFullException() }
         override suspend fun setFavorite(location: Location, favorite: Boolean) = throw SQLiteFullException()
