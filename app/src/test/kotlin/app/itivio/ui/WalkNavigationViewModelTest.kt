@@ -125,6 +125,22 @@ class WalkNavigationViewModelTest {
     }
 
     @Test
+    fun `a band fix while off route keeps a pending reroute and accepts its response`() = runTest(main.dispatcher) {
+        val response = CompletableDeferred<JourneyPage>()
+        repository.planResult = { withContext(NonCancellable) { response.await() } }
+        deviate()
+        runCurrent()
+        fix(point(70, 15))
+        fix(point(70, 12))
+        assertEquals(WalkPhase.OFF_ROUTE, viewModel.walk.value?.progress?.phase)
+        assertEquals(12.0, viewModel.walk.value?.progress?.deviationMeters ?: -1.0, 0.5)
+        assertEquals(1, repository.plans.size)
+        response.complete(page(listOf(walk())))
+        runCurrent()
+        assertEquals(walk(), viewModel.walk.value?.leg)
+    }
+
+    @Test
     fun `a new platform or leg index clears earlier results and evidence`() = runTest(main.dispatcher) {
         repository.planResult = { page(listOf(walk())) }
         deviate()
