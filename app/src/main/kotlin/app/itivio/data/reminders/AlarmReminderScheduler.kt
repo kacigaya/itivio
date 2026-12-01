@@ -12,6 +12,7 @@ import app.itivio.domain.Journey
 import app.itivio.domain.Leg
 import app.itivio.domain.Reminder
 import app.itivio.domain.ReminderScheduler
+import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import java.util.Date
@@ -43,8 +44,11 @@ internal class AlarmReminderScheduler(
         // The alarm itself survives process death. A reboot clears it, and ReminderBootReceiver
         // sets it again from the stored reminder.
         scope.launch {
-            val stored = storage.read() ?: return@launch
-            if (clock.instant().isBefore(stored.reminder.at)) state.value = stored.reminder else storage.clear()
+            try {
+                val stored = storage.read() ?: return@launch
+                if (clock.instant().isBefore(stored.reminder.at)) state.value = stored.reminder else storage.clear()
+            } catch (_: IOException) {
+            }
         }
     }
 
@@ -60,7 +64,12 @@ internal class AlarmReminderScheduler(
         setAlarm(at, title(leadMinutes), text)
         val reminder = Reminder(journey.id, leadMinutes, at)
         state.value = reminder
-        scope.launch { storage.save(StoredReminder(reminder, text)) }
+        scope.launch {
+            try {
+                storage.save(StoredReminder(reminder, text))
+            } catch (_: IOException) {
+            }
+        }
     }
 
     override fun update(journey: Journey) {
@@ -74,21 +83,29 @@ internal class AlarmReminderScheduler(
         alarms.cancel(pendingIntent(Intent(context, ReminderReceiver::class.java)))
         context.getSystemService(NotificationManager::class.java).cancel(ReminderReceiver.NOTIFICATION_ID)
         state.value = null
-        scope.launch { storage.clear() }
+        scope.launch {
+            try {
+                storage.clear()
+            } catch (_: IOException) {
+            }
+        }
     }
 
     override fun canScheduleExact(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
 
     override suspend fun restore() {
-        val stored = storage.read() ?: return
-        // A reminder that passed while the device was off is not set again.
-        if (!clock.instant().isBefore(stored.reminder.at)) {
-            storage.clear()
-            return
+        try {
+            val stored = storage.read() ?: return
+            // A reminder that passed while the device was off is not set again.
+            if (!clock.instant().isBefore(stored.reminder.at)) {
+                storage.clear()
+                return
+            }
+            setAlarm(stored.reminder.at, title(stored.reminder.leadMinutes), stored.text)
+            state.value = stored.reminder
+        } catch (_: IOException) {
         }
-        setAlarm(stored.reminder.at, title(stored.reminder.leadMinutes), stored.text)
-        state.value = stored.reminder
     }
 
     /**
