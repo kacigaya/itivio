@@ -4,6 +4,7 @@ import app.itivio.domain.BoundingBox
 import app.itivio.domain.GeoPoint
 import app.itivio.domain.Location
 import app.itivio.domain.LocationKind
+import app.itivio.domain.RoutingException
 import app.itivio.ui.map.MapStop
 import app.itivio.ui.map.MapStopsViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,4 +59,29 @@ class MapStopsViewModelTest {
             assertEquals(2, repository.boxes.size)
             assertEquals(48.87, repository.boxes.last().south, 1e-9)
         }
+
+    @Test
+    fun `requests a failing area once, not on every emission`() = runTest(main.dispatcher) {
+        repository.stopsResult = { throw RoutingException.Offline() }
+        viewModel.onCameraIdle(view, 16.0)
+        advanceUntilIdle()
+        assertEquals(1, repository.boxes.size)
+
+        viewModel.onCameraIdle(view.copy(south = 48.8552, north = 48.8590), 16.0)
+        advanceUntilIdle()
+        assertEquals(1, repository.boxes.size)
+
+        val far = BoundingBox(48.8751, 2.3701, 48.8789, 2.3749)
+        viewModel.onCameraIdle(far, 16.0)
+        advanceUntilIdle()
+        assertEquals(2, repository.boxes.size)
+        assertEquals(48.87, repository.boxes.last().south, 1e-9)
+
+        val stop = Location("s", "Hôtel de Ville", LocationKind.STOP, GeoPoint(48.857, 2.352), stopId = "s")
+        repository.stopsResult = { stops -> if (stops.south == 48.85) listOf(stop) else emptyList() }
+        viewModel.onCameraIdle(view, 16.0)
+        advanceUntilIdle()
+        assertEquals(3, repository.boxes.size)
+        assertEquals(listOf(MapStop("s", "Hôtel de Ville", GeoPoint(48.857, 2.352))), viewModel.stops.value)
+    }
 }

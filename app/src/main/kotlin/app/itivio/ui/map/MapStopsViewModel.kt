@@ -30,6 +30,7 @@ class MapStopsViewModel(private val repository: RoutingRepository) : ViewModel()
     val stops: StateFlow<List<MapStop>> = _stops.asStateFlow()
 
     private var loaded: BoundingBox? = null
+    private var failed: BoundingBox? = null
 
     init {
         viewModelScope.launch {
@@ -38,13 +39,16 @@ class MapStopsViewModel(private val repository: RoutingRepository) : ViewModel()
                 if (loaded?.contains(box) == true) return@collectLatest
                 // A larger, rounded area: small moves stay inside it, and the request shows no exact view.
                 val area = box.expanded()
+                if (failed == area) return@collectLatest
                 try {
                     _stops.value = repository.stopsIn(area).mapNotNull { location ->
                         location.stopId?.let { MapStop(it, location.name, location.point) }
                     }
                     loaded = area
+                    failed = null
                 } catch (_: RoutingException) {
-                    // Keep the stops on the map; the next camera move tries again.
+                    // Keep the stops on the map; this area is not requested again until the view leaves it.
+                    failed = area
                 }
             }
         }

@@ -69,6 +69,8 @@ import app.itivio.domain.BoundingBox as StopBox
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -268,7 +270,7 @@ internal fun TransitMap(
     }
     LaunchedEffect(recenterRequest) {
         if (recenterRequest == 0) return@LaunchedEffect
-        val here = locationState.lastLocation?.position ?: return@LaunchedEffect
+        val here = snapshotFlow { locationState.lastLocation?.position }.filterNotNull().first()
         mapState.animateCamera(CameraUpdate(center = here, zoom = maxOf(mapState.cameraPosition.zoom, 15.0)))
     }
     LaunchedEffect(focus) {
