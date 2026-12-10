@@ -13,8 +13,9 @@ logs, screenshots, or test fixtures.
 4. Read [architecture](docs/architecture.md), [design](docs/design.md), and [quality checks](docs/quality.md).
 5. Run `./gradlew :app:assembleDebug`.
 
-Use the Gradle wrapper. The project uses Gradle 9.9.0 and AGP 9.5.1 with built-in
-Kotlin. See [AGENTS.md](AGENTS.md) for host-specific setup.
+Use the Gradle wrapper (`./gradlew`). `gradle/wrapper/gradle-wrapper.properties`
+sets the Gradle version. `gradle/libs.versions.toml` sets the AGP, Kotlin, and
+library versions. AGP uses built-in Kotlin. See [AGENTS.md](AGENTS.md) for host-specific setup.
 
 Before a build that sends Transitous requests, set `itivio.contact` to your own
 contact address or project URL. See the [README](README.md#transitous-contact).
