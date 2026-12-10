@@ -86,7 +86,7 @@ cd itivio
 <details>
 <summary><b>Technical specifications</b></summary>
 
-- **Core platform**: 100% Kotlin 2.4.21, AGP 9.5.2, Gradle 9.9.2, JDK 21. Compile SDK 37.2, min SDK 26 (Android 8.0).
+- **Core platform**: 100% Kotlin 2.4.21, AGP 9.5.3, Gradle 9.9.2, JDK 21. Compile SDK 37.2, min SDK 26 (Android 8.0).
 - **UI & design**: Jetpack Compose, Material 3 Expressive, Navigation 3. Dynamic color (Material You) on Android 12+, fallback tonal-spot scheme from `#1B6B5A`. Light and dark themes, English and French, layouts for phones, tablets, and foldables.
 - **Maps**: MapLibre with OpenFreeMap tiles; custom light and dark styles derived from OSM Liberty.
 - **Networking**: Ktor (OkHttp engine) with kotlinx.serialization, against the MOTIS 2 API of Transitous; IGN Géoplateforme for French address search.
@@ -101,7 +101,7 @@ cd itivio
 <summary><b>Project structure, CI, and release signing</b></summary>
 
 - Layers: `ui/` (Compose screens, ViewModels, theme), `domain/` (models and repository contracts), `data/` (Transitous client, Room, DataStore, Koin bindings in `DataModule.kt`). `ui` never imports `data`.
-- CI: `.github/workflows/apk.yml` runs tests, lint, and the debug build on each push and pull request. A manual run also uploads `itivio-debug-apks` for 14 days. Those are debug-signed with a temporary key, so later builds can need a reinstall. See [docs/quality.md](docs/quality.md) for the screenshot references and manual accessibility checks.
+- CI: `.github/workflows/ci.yml` (workflow "CI") runs tests, lint, and the debug build on each push to `main` and on each pull request. It also tests and builds the website in `site/`. A manual run also uploads `itivio-debug-apks` for 14 days. Those are debug-signed with a temporary key, so later builds can need a reinstall. See [docs/quality.md](docs/quality.md) for the screenshot references and manual accessibility checks.
 - Release builds: `./gradlew :app:assembleRelease` builds one APK per CPU type (`arm64-v8a`, `armeabi-v7a`, `x86_64`) plus a universal APK. Set `ITIVIO_KEYSTORE`, `ITIVIO_KEYSTORE_PASSWORD`, `ITIVIO_KEY_ALIAS`, and `ITIVIO_KEY_PASSWORD` (or `itivio.keystore`, `itivio.keystorePassword`, `itivio.keyAlias`, `itivio.keyPassword` in `~/.gradle/gradle.properties`; environment variables take priority). If any value is missing, the release APKs stay unsigned. Keep keys outside the repository. A `vX.Y.Z` tag runs [release.yml](.github/workflows/release.yml): tests, lint, the signed build, a signature check, and publishing with `SHA256SUMS.txt`. The tag must match `versionName`, and `CHANGELOG.md` must have a section for the version.
 - Website: `site/` is the project website, a static Next.js export that links the newest release. `.github/workflows/pages.yml` deploys it to GitHub Pages.
 - Transitous contact: every request sends a User-Agent with the `itivio.contact` Gradle property. If you publish a fork, change it: `./gradlew :app:assembleRelease -Pitivio.contact=you@example.com`. Read the [Transitous usage policy](https://transitous.org/api/) first: the service is for open-source, non-commercial apps only.

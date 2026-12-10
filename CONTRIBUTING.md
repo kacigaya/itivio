@@ -13,8 +13,10 @@ logs, screenshots, or test fixtures.
 4. Read [architecture](docs/architecture.md), [design](docs/design.md), and [quality checks](docs/quality.md).
 5. Run `./gradlew :app:assembleDebug`.
 
-Use the Gradle wrapper. The project uses Gradle 9.9.0 and AGP 9.5.1 with built-in
-Kotlin. See [AGENTS.md](AGENTS.md) for host-specific setup.
+Use the Gradle wrapper (`./gradlew`). `gradle/wrapper/gradle-wrapper.properties`
+sets the Gradle version. `gradle/libs.versions.toml` sets the AGP, Kotlin, and
+library versions. AGP uses built-in Kotlin. See [Maintainer host](#maintainer-host)
+for notes about the maintainer's development host and test device.
 
 Before a build that sends Transitous requests, set `itivio.contact` to your own
 contact address or project URL. See the [README](README.md#transitous-contact).
@@ -46,3 +48,27 @@ Do not update screenshot references to hide a failure. Do not commit
 
 Contributions use the project's [GPL-3.0-or-later license](LICENSE).
 Keep the license notices for bundled fonts and icons.
+
+## Maintainer host
+
+These notes describe the maintainer's development host and Docker Android test
+device. Other hosts can differ.
+
+### Development host
+
+- Verified local Java runtime: OpenJDK 21.0.13.1 on aarch64 Linux (2026-11-21).
+- Android SDK: `/home/ubuntu/android-sdk` (in `local.properties`, not committed).
+- Host is aarch64 Linux. `~/.gradle/gradle.properties` overrides aapt2 with a native arm64 build.
+- Disk space on this host is low. Do not add large dependencies without need.
+- The local copy of the release keystore and its password file are outside the repository, in `~/.config/itivio/` on the development host.
+- The website build is verified locally on Node 26.13.1.
+
+### Docker Android accessibility checks
+
+- Container: `android` (renamed from velin-android on 2026-11-29), image `android:hardened` (committed redroid 15.0.0_64only-latest layer with installed apps), Android 15 (SDK 35), arm64. Use `sudo -n docker` on this host. Do not restart the container for an app check. Restart policy is `no`: run `sudo docker start android` after a reboot. Its `/data` lives in the container layer, not a volume. Host firewall rules in `/etc/ufw/before.rules` allow connections to 127.0.0.1:5555 only from root and ubuntu.
+- ADB target: `127.0.0.1:5555`. Confirm the connected targets with `adb devices -l`. This host also listed the Android 15 redroid device as `emulator-5554` during the walking checks.
+- For the walking smoke, use a separate debug application ID to keep the installed release data. On Android 15 redroid, MapLibre subscribed to the `fused` provider. The shell accepted its test override after `cmd appops set --uid com.android.shell android:mock_location allow`. Remove the override and restore the earlier app-op values after the test.
+- Screen recordings use `adb shell screenrecord`. The test display runs at 15 Hz with ANGLE and SwiftShader. A 720×1600 display override at 280 dpi preserves the default 1080×2400 layout at 420 dpi. Restore display and navigation settings after recording.
+- TalkBack test package: `com.android.talkback`, service `com.google.android.marvin.talkback.TalkBackService`. It is a local 16.2 source build without native Braille support. Speech engine: `com.reecedunn.espeak` 1.52.0.
+- Save and restore font scale, accessibility services, and the default speech engine. Leave installed test tools available. See `docs/quality.md` for coverage and limits.
+- Ordinary `adb input` events bypass TalkBack navigation. Use a real input device or a virtual Linux keyboard exposed to the container. Send accessibility actions only when the node lists them.
