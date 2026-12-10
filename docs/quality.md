@@ -6,7 +6,7 @@
 2. Read failures in `app/build/reports/`.
 3. Read screenshot differences in `app/build/outputs/roborazzi/`.
 
-The same checks run on each push and pull request. A manual run also uploads debug APKs. A failed run uploads test reports and screenshot differences for 14 days.
+The same checks run in the `CI` workflow (`.github/workflows/ci.yml`) on each push to `main` and on each pull request. A manual run also uploads debug APKs. A failed run uploads test reports and screenshot differences for 14 days.
 
 ## Screenshot references
 

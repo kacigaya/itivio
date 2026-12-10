@@ -31,7 +31,7 @@ Read `docs/architecture.md` and `docs/design.md` before changing code.
 
 ## Rules
 
-- `.github/workflows/apk.yml` runs tests, lint, and the debug build on each push and pull request. A `workflow_dispatch` run also uploads debug APKs. It uses Ubuntu 24.04, JDK 21, Android platform `android-37.2`, and build-tools `36.0.0`. It runs all three checks above and uploads `itivio-debug-apks` for 14 days.
+- `.github/workflows/ci.yml` (workflow "CI") runs tests, lint, and the debug build on each push to `main` and on each pull request. A `workflow_dispatch` run also uploads debug APKs. It uses Ubuntu 24.04, JDK 21, Android platform `android-37.2`, and build-tools `36.0.0`. It runs all three checks above and uploads `itivio-debug-apks` for 14 days.
 
 - Release builds make APKs for `arm64-v8a`, `armeabi-v7a`, and `x86_64`, plus a universal APK.
 - MapLibre has no 32-bit `x86` runtime. Declare the supported ABIs directly in both Gradle filters so lint can detect `x86_64`. Keep the filters and APK version-code map in sync.
