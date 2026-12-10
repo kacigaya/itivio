@@ -63,6 +63,12 @@ Read `docs/architecture.md` and `docs/design.md` before changing code.
 - `site/app/fonts/google-sans-flex.woff2` is Google Sans Flex instanced to `ROND=100`, `wdth=100`, `opsz=18`, `slnt=0`, weights 300 to 800, and subset to Latin (fontTools `varLib.instancer` and `pyftsubset`). `site/public/demo.mp4` is the `demo.mp4` asset of release v0.10.1, scaled to 1280x720 with ffmpeg (H.264 CRF 24, AAC 96 kbit/s, `+faststart`). `demo-poster.webp` is its frame at 13.5 s. Make them again when the demo changes. The homepage hero loops only the light demo part of `demo.mp4` (3.5 s to 19 s): `demo.tsx` skips the dark brand cards at the start and end of the video, which read as an empty box on the dark site theme.
 - `npm run build` and `npm run dev` copy `assets/logo.svg` into `site/public/`.
 
+## Design mockups
+
+- Open `docs/mockups/index.html` directly in a browser. It has five boards: Phone (the shipped screens), Improvements (proposed changes to the shipped screens, each beside the screen it replaces, with a live sample of the controls), Foldable and tablet (proposal), Next features (the items after v1.0.0 in `ROADMAP.md`), and Widgets and watch (proposal). The bar at the top switches light or dark, app or sample dynamic colors, and 100% or 200% text. `#phone`, `#improve`, `#adaptive`, `#next`, and `#small` open a board, and `?theme=dark&scheme=dynamic&text=2` sets the preview.
+- One self-contained file: sample Paris data, the Google Sans Flex subset from `site/app/fonts/`, Material Symbols paths from `res/drawable/` plus 22 from google/material-design-icons, and the map colors of `assets/map/light.json` and `dark.json`. It needs no server, package install, or network connection.
+- 1 dp is 1 CSS px. The 200% mode uses an approximation of the Android 14 nonlinear font scale. Verified with headless Google Chrome on this host (2026-12-07). Use Android screenshot and accessibility checks when implementing the designs in Compose.
+
 ## README images
 
 - `tools/readme-art.py` writes every SVG in `assets/readme/light/` and `assets/readme/dark/` (banner, buttons, badges, section headings, feature cards) and deletes the old ones there. Run it from the repository root with `uv run tools/readme-art.py`; uv installs its one dependency, `uharfbuzz`, from the script header.
@@ -72,7 +78,7 @@ Read `docs/architecture.md` and `docs/design.md` before changing code.
 
 ## Docker Android accessibility checks
 
-- Container: `velin-android`, image `redroid/redroid:15.0.0_64only-latest`, Android 15 (SDK 35), arm64. Use `sudo -n docker` on this host. Do not restart the container for an app check.
+- Container: `android` (renamed from velin-android on 2026-11-29), image `android:hardened` (committed redroid 15.0.0_64only-latest layer with installed apps), Android 15 (SDK 35), arm64. Use `sudo -n docker` on this host. Do not restart the container for an app check. Restart policy is `no`: run `sudo docker start android` after a reboot. Its `/data` lives in the container layer, not a volume. Host firewall rules in `/etc/ufw/before.rules` allow connections to 127.0.0.1:5555 only from root and ubuntu.
 - ADB target: `127.0.0.1:5555`. Confirm the connected targets with `adb devices -l`. This host also listed the Android 15 redroid device as `emulator-5554` during the walking checks.
 - For the walking smoke, use a separate debug application ID to keep the installed release data. On Android 15 redroid, MapLibre subscribed to the `fused` provider. The shell accepted its test override after `cmd appops set --uid com.android.shell android:mock_location allow`. Remove the override and restore the earlier app-op values after the test.
 - Screen recordings use `adb shell screenrecord`. The test display runs at 15 Hz with ANGLE and SwiftShader. A 720×1600 display override at 280 dpi preserves the default 1080×2400 layout at 420 dpi. Restore display and navigation settings after recording.
