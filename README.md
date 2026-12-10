@@ -86,7 +86,7 @@ cd itivio
 <details>
 <summary><b>Technical specifications</b></summary>
 
-- **Core platform**: 100% Kotlin 2.4.21, AGP 9.5.2, Gradle 9.9.2, JDK 21. Compile SDK 37.2, min SDK 26 (Android 8.0).
+- **Core platform**: 100% Kotlin 2.4.21, AGP 9.5.3, Gradle 9.9.2, JDK 21. Compile SDK 37.2, min SDK 26 (Android 8.0).
 - **UI & design**: Jetpack Compose, Material 3 Expressive, Navigation 3. Dynamic color (Material You) on Android 12+, fallback tonal-spot scheme from `#1B6B5A`. Light and dark themes, English and French, layouts for phones, tablets, and foldables.
 - **Maps**: MapLibre with OpenFreeMap tiles; custom light and dark styles derived from OSM Liberty.
 - **Networking**: Ktor (OkHttp engine) with kotlinx.serialization, against the MOTIS 2 API of Transitous; IGN Géoplateforme for French address search.
