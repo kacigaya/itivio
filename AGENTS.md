@@ -35,7 +35,7 @@ Notes for the maintainer's development host and the Docker Android test device a
 ### Design mockups
 
 - Open `docs/mockups/index.html` directly in a browser. It has five boards: Phone (the shipped screens), Improvements (proposed changes to the shipped screens, each beside the screen it replaces, with a live sample of the controls), Foldable and tablet (proposal), Next features (the items after v1.0.0 in `ROADMAP.md`), and Widgets and watch (proposal). The bar at the top switches light or dark, app or sample dynamic colors, and 100% or 200% text. `#phone`, `#improve`, `#adaptive`, `#next`, and `#small` open a board, and `?theme=dark&scheme=dynamic&text=2` sets the preview.
-- One self-contained file: sample Paris data, the Google Sans Flex subset from `site/app/fonts/`, Material Symbols paths from `res/drawable/` plus 22 from google/material-design-icons, and the map colors of `assets/map/light.json` and `dark.json`. It needs no server, package install, or network connection.
+- One self-contained file: sample Paris data, the Google Sans Flex subset from `site/app/fonts/`, Material Symbols paths from `res/drawable/` plus 22 from google/material-design-icons, and the map colors of `app/src/main/assets/map/light.json` and `dark.json`. It needs no server, package install, or network connection.
 - 1 dp is 1 CSS px. The 200% mode uses an approximation of the Android 14 nonlinear font scale. Verified with headless Google Chrome on the maintainer host (2026-12-07). Use Android screenshot and accessibility checks when implementing the designs in Compose.
 
 ### README images
