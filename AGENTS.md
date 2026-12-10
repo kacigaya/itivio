@@ -66,7 +66,7 @@ Notes for the maintainer's development host and the Docker Android test device a
 
 ## Testing
 
-- `.github/workflows/ci.yml` (workflow "CI") runs tests, lint, and the debug build on each push to `main` and on each pull request. A `workflow_dispatch` run also uploads debug APKs. It uses Ubuntu 24.04, JDK 21, Android platform `android-37.2`, and build-tools `36.0.0`. It runs all three checks above and uploads `itivio-debug-apks` for 14 days.
+- `.github/workflows/ci.yml` (workflow "CI") runs tests, lint, and the debug build on each push to `main` and on each pull request. Its `site` job runs `npm ci`, `npm test`, and `npm run build` in `site/`. A `workflow_dispatch` run also uploads debug APKs. It uses Ubuntu 24.04, JDK 21, Android platform `android-37.2`, and build-tools `36.0.0`. It runs all three checks above and uploads `itivio-debug-apks` for 14 days.
 - Unit tests use the JSON fixtures in `app/src/test/resources/transitous/`. Tests never call the live API.
 - IGN fixtures are in `app/src/test/resources/ign/`. Tests never call the live IGN API.
 - Screenshot tests compare against `app/src/test/screenshots/` by default. To update references, run `./gradlew :app:testDebugUnitTest --tests 'app.itivio.ui.*ScreenshotTest' -Proborazzi.test.record=true`, inspect the images, then run the normal checks. See `docs/quality.md`.
