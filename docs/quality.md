@@ -44,7 +44,7 @@ entries use SDK 35. Runtime behavior on SDK 37 still needs a device check.
 
 ## Docker TalkBack check, 2026-11-13
 
-The check used the Android 15 container described in [AGENTS.md](../AGENTS.md).
+The check used the Android 15 container described in [CONTRIBUTING.md](../CONTRIBUTING.md#docker-android-accessibility-checks).
 TalkBack came from Google's source at commit
 `229212fdf5842191d0a93fc95d9ca1423b346866` (`TfPu_release_16_2`).
 eSpeak NG 1.52.0 came from its official release APK.
