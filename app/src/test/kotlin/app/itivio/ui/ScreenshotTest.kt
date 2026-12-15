@@ -56,6 +56,7 @@ import app.itivio.ui.disruptions.DisruptionGroups
 import app.itivio.ui.disruptions.DisruptionsScreen
 import app.itivio.ui.explore.ExploreScreen
 import app.itivio.ui.settings.AboutScreen
+import app.itivio.ui.settings.OpenSourceLicensesScreen
 import app.itivio.ui.settings.SettingsScreen
 import app.itivio.ui.itinerary.ItineraryScreen
 import app.itivio.ui.nearby.NearbyViewModel
@@ -517,7 +518,10 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun about() = capture("about") { AboutScreen(version = "0.8.0", onBack = {}) }
+    fun about() = capture("about") { AboutScreen(version = "0.8.0", onBack = {}, onLicense = { _, _ -> }, onLicenses = {}) }
+
+    @Test
+    fun licenses() = capture("licenses") { OpenSourceLicensesScreen(onBack = {}, onOpen = { _, _ -> }) }
 
     @Test
     fun walk() = capture("walk") { Walk(position = { it.points[it.points.size / 3] }) }

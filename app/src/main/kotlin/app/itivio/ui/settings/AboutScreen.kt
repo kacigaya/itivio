@@ -2,83 +2,189 @@ package app.itivio.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.itivio.R
-import app.itivio.ui.common.Page
+import app.kit.theme.Space
+import app.kit.ui.AboutDeveloperRow
+import app.kit.ui.AboutLinkRow
+import app.kit.ui.LicenseEntry
+import app.kit.ui.LicenseGroup
+import app.kit.ui.LicenseTextScreen
+import app.kit.ui.LicensesScreen
+import app.kit.ui.SettingsGroup
+import app.kit.ui.SettingsRow
+import app.kit.ui.AboutScreen as KitAboutScreen
 
-/** The version, the license, the credits for data and fonts, and the privacy text. */
 @Composable
-fun AboutScreen(version: String, onBack: () -> Unit) {
+fun AboutScreen(
+    version: String,
+    onBack: () -> Unit,
+    onLicense: (title: String, license: License) -> Unit,
+    onLicenses: () -> Unit,
+) {
     val uriHandler = LocalUriHandler.current
-    Page(title = stringResource(R.string.about_title), onBack = onBack) {
-        item(key = "app") {
-            Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold)
-                // The APK is installed by hand, so no store shows the changes of this version.
-                val releaseUrl = stringResource(R.string.about_release_url, version)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        stringResource(R.string.about_version, version),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Light,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val open = painterResource(R.drawable.ic_open_in_new)
+    val chevron = painterResource(R.drawable.ic_chevron_right)
+    val releaseUrl = stringResource(R.string.about_release_url, version)
+    KitAboutScreen(
+        title = stringResource(R.string.about_title),
+        appName = stringResource(R.string.app_name),
+        version = stringResource(R.string.about_version, version),
+        backIcon = painterResource(R.drawable.ic_arrow_back),
+        backLabel = stringResource(R.string.back),
+        onBack = onBack,
+        action = {
+            FilledTonalButton(onClick = { uriHandler.openUri(releaseUrl) }, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+                Icon(open, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                Text(stringResource(R.string.about_whats_new), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
+            }
+        },
+    ) {
+        item(key = "developer") {
+            SettingsGroup(title = stringResource(R.string.about_developer)) {
+                val url = stringResource(R.string.about_developer_url)
+                AboutDeveloperRow(
+                    name = stringResource(R.string.about_developer_name),
+                    summary = stringResource(R.string.about_developer_summary),
+                    openIcon = open,
+                    onClick = { uriHandler.openUri(url) },
+                )
+            }
+        }
+        item(key = "credits") {
+            SettingsGroup(title = stringResource(R.string.about_credits)) {
+                val sourceUrl = stringResource(R.string.about_source_url)
+                AboutLinkRow(
+                    title = stringResource(R.string.about_source),
+                    summary = stringResource(R.string.about_source_summary),
+                    openIcon = open,
+                    onClick = { uriHandler.openUri(sourceUrl) },
+                    icon = painterResource(R.drawable.ic_code),
+                    index = 0,
+                    count = 3,
+                )
+                val appLicense = stringResource(R.string.about_app_license)
+                SettingsRow(
+                    title = appLicense,
+                    summary = stringResource(R.string.about_app_license_summary),
+                    icon = painterResource(R.drawable.ic_license),
+                    index = 1,
+                    count = 3,
+                    trailing = { Chevron(chevron) },
+                    onClick = { onLicense(appLicense, License.Gpl3) },
+                )
+                val count = openSourceComponents.size
+                SettingsRow(
+                    title = stringResource(R.string.about_licenses),
+                    summary = pluralStringResource(
+                        R.plurals.about_licenses_summary,
+                        count,
+                        count,
+                        openSourceLicenses.keys.map { stringResource(it.short) }.joinToString(", "),
+                    ),
+                    icon = painterResource(R.drawable.ic_description),
+                    index = 2,
+                    count = 3,
+                    trailing = { Chevron(chevron) },
+                    onClick = onLicenses,
+                )
+            }
+        }
+        item(key = "data") {
+            SettingsGroup(title = stringResource(R.string.about_data)) {
+                val links = listOf(
+                    DataLink(R.drawable.ic_commute, R.string.about_transitous, R.string.about_transitous_body, R.string.attribution_url),
+                    DataLink(R.drawable.ic_map, R.string.about_map, R.string.about_map_body, R.string.about_map_url),
+                    DataLink(R.drawable.ic_info, R.string.about_maplibre, R.string.about_maplibre_body, R.string.about_maplibre_url),
+                    DataLink(R.drawable.ic_location_on, R.string.about_ign, R.string.about_ign_body, R.string.attribution_ign_url),
+                    DataLink(R.drawable.ic_train, R.string.about_boarding, R.string.about_boarding_body, R.string.about_boarding_url),
+                )
+                links.forEachIndexed { index, link ->
+                    val url = stringResource(link.url)
+                    AboutLinkRow(
+                        title = stringResource(link.title),
+                        summary = stringResource(link.body),
+                        openIcon = open,
+                        onClick = { uriHandler.openUri(url) },
+                        icon = painterResource(link.icon),
+                        index = index,
+                        count = links.size,
                     )
-                    FilledTonalButton(onClick = { uriHandler.openUri(releaseUrl) }, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
-                        Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                        Text(stringResource(R.string.about_whats_new), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
-                    }
                 }
             }
         }
-        section("license", R.string.about_license) {
-            Link(R.drawable.ic_info, R.string.about_license_name, R.string.about_license_body, R.string.about_license_url, uriHandler::openUri)
-            Link(R.drawable.ic_open_in_new, R.string.about_source, R.string.about_source_body, R.string.about_source_url, uriHandler::openUri)
-        }
-        section("data", R.string.about_data) {
-            Link(R.drawable.ic_commute, R.string.about_transitous, R.string.about_transitous_body, R.string.attribution_url, uriHandler::openUri)
-            Link(R.drawable.ic_map, R.string.about_map, R.string.about_map_body, R.string.about_map_url, uriHandler::openUri)
-            Link(R.drawable.ic_info, R.string.about_maplibre, R.string.about_maplibre_body, R.string.about_maplibre_url, uriHandler::openUri)
-            Link(R.drawable.ic_location_on, R.string.about_ign, R.string.about_ign_body, R.string.attribution_ign_url, uriHandler::openUri)
-            Link(R.drawable.ic_train, R.string.about_boarding, R.string.about_boarding_body, R.string.about_boarding_url, uriHandler::openUri)
-        }
-        section("design", R.string.about_design) {
-            Link(R.drawable.ic_palette, R.string.about_font, R.string.about_font_body, R.string.about_font_url, uriHandler::openUri)
-            Link(R.drawable.ic_star_filled, R.string.about_icons, R.string.about_icons_body, R.string.about_icons_url, uriHandler::openUri)
-        }
-        section("privacy", R.string.about_privacy) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(
-                    R.string.about_privacy_none,
-                    R.string.about_privacy_requests,
-                    R.string.privacy_ign,
-                    R.string.about_privacy_device,
-                ).forEach { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium) }
+        item(key = "privacy") {
+            SettingsGroup(title = stringResource(R.string.about_privacy)) {
+                Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large) {
+                    Column(Modifier.padding(Space.CardPadding), verticalArrangement = Arrangement.spacedBy(Space.S8)) {
+                        listOf(
+                            R.string.about_privacy_none,
+                            R.string.about_privacy_requests,
+                            R.string.privacy_ign,
+                            R.string.about_privacy_device,
+                        ).forEach { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium) }
+                    }
+                }
             }
         }
     }
 }
 
-/** A credit that opens its web page. The URLs are fixed resources of the app. */
+private class DataLink(val icon: Int, val title: Int, val body: Int, val url: Int)
+
 @Composable
-private fun Link(icon: Int, title: Int, body: Int, url: Int, open: (String) -> Unit) {
-    val target = stringResource(url)
-    SettingsRow(icon = icon, title = stringResource(title), body = stringResource(body), onClick = { open(target) })
+private fun Chevron(icon: Painter) = Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+
+@Composable
+fun OpenSourceLicensesScreen(onBack: () -> Unit, onOpen: (title: String, license: License) -> Unit) {
+    val groups = openSourceLicenses.map { (license, components) ->
+        license to LicenseGroup(
+            stringResource(license.title),
+            components.map { LicenseEntry(it.name, it.kind?.let { kind -> stringResource(kind) } ?: it.version) },
+        )
+    }
+    val count = openSourceComponents.size
+    LicensesScreen(
+        title = stringResource(R.string.about_licenses),
+        groups = groups.map { it.second },
+        onOpen = { group, entry -> onOpen(entry.name, groups.first { it.second == group }.first) },
+        openIcon = painterResource(R.drawable.ic_chevron_right),
+        backIcon = painterResource(R.drawable.ic_arrow_back),
+        backLabel = stringResource(R.string.back),
+        onBack = onBack,
+        subtitle = pluralStringResource(R.plurals.licenses_subtitle, count, count),
+    )
+}
+
+@Composable
+fun LicenseScreen(title: String, license: License, onBack: () -> Unit) {
+    val resources = LocalResources.current
+    val paragraphs = remember(license) {
+        licenseParagraphs(resources.openRawResource(license.text).bufferedReader().use { it.readText() })
+    }
+    LicenseTextScreen(
+        title = title,
+        paragraphs = paragraphs,
+        backIcon = painterResource(R.drawable.ic_arrow_back),
+        backLabel = stringResource(R.string.back),
+        onBack = onBack,
+        subtitle = stringResource(license.title),
+    )
 }
