@@ -175,6 +175,42 @@
     <string name="about_source">Source code</string>
     <string name="about_source_body">Read the code and report problems on GitHub.</string>
     <string name="about_source_url" translatable="false">https://github.com/kacigaya/itivio</string>
+    <string name="about_source_summary" translatable="false">github.com/kacigaya/itivio</string>
+    <string name="about_developer">Developer</string>
+    <string name="about_developer_name" translatable="false">Gaya KACI</string>
+    <string name="about_developer_summary" translatable="false">github.com/kacigaya</string>
+    <string name="about_developer_url" translatable="false">https://github.com/kacigaya</string>
+    <string name="about_credits">Credits</string>
+    <string name="about_app_license">itivio license</string>
+    <string name="about_app_license_summary">GNU GPL 3.0 or later</string>
+    <string name="about_licenses">Open-source licenses</string>
+    <plurals name="about_licenses_summary">
+        <item quantity="one">%1$d component · %2$s</item>
+        <item quantity="other">%1$d components · %2$s</item>
+    </plurals>
+    <plurals name="licenses_subtitle">
+        <item quantity="one">%d open-source component</item>
+        <item quantity="other">%d open-source components</item>
+    </plurals>
+    <string name="licenses_typeface">Typeface</string>
+    <string name="licenses_icons">Icon set</string>
+    <string name="licenses_map_style">Map style</string>
+    <string name="licenses_dataset">Dataset</string>
+    <string name="license_apache_2_0" translatable="false">Apache License 2.0</string>
+    <string name="license_apache_2_0_short" translatable="false">Apache 2.0</string>
+    <string name="license_bsd_3_clause" translatable="false">BSD 3-Clause License</string>
+    <string name="license_bsd_3_clause_short" translatable="false">BSD 3-Clause</string>
+    <string name="license_bsd_2_clause" translatable="false">BSD 2-Clause License</string>
+    <string name="license_bsd_2_clause_short" translatable="false">BSD 2-Clause</string>
+    <string name="license_mit" translatable="false">MIT License</string>
+    <string name="license_mit_short" translatable="false">MIT</string>
+    <string name="license_ofl_1_1" translatable="false">SIL Open Font License 1.1</string>
+    <string name="license_ofl_1_1_short" translatable="false">OFL 1.1</string>
+    <string name="license_cc_by_4_0" translatable="false">Creative Commons Attribution 4.0</string>
+    <string name="license_cc_by_4_0_short" translatable="false">CC BY 4.0</string>
+    <string name="license_etalab_2_0">Etalab Open Licence 2.0</string>
+    <string name="license_etalab_2_0_short" translatable="false">Etalab 2.0</string>
+    <string name="license_gpl_3_0" translatable="false">GNU General Public License 3.0</string>
     <string name="about_data">Data</string>
     <string name="about_transitous" translatable="false">Transitous</string>
     <string name="about_transitous_body">Routes, departures, and disruptions. Transitous combines timetables from many transit agencies.</string>
