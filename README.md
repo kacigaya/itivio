@@ -73,10 +73,10 @@ Later releases update in place.
 
 <h2 id="build"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-build.svg"><img src="assets/readme/light/h-build.svg" alt="Build from source"></picture></h2>
 
-Requirements: JDK 21 and the Android SDK (compile SDK 37).
+Requirements: JDK 21 and the Android SDK (compile SDK 37.2). The shared [kit](https://github.com/kacigaya/kit) design system is a Git submodule, so clone with `--recursive`. Set `sdk.dir` in `local.properties` and copy that file into `kit/`, or set `ANDROID_HOME`.
 
 ```sh
-git clone https://github.com/kacigaya/itivio.git
+git clone --recursive https://github.com/kacigaya/itivio.git
 cd itivio
 ./gradlew :app:assembleDebug
 ./gradlew :app:testDebugUnitTest
