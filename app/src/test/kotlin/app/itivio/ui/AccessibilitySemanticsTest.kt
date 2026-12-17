@@ -2,6 +2,9 @@ package app.itivio.ui
 
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import app.itivio.ui.common.LocalTimeFormatter
 import java.time.format.DateTimeFormatter
 import androidx.compose.ui.test.assertCountEquals
@@ -36,6 +39,17 @@ import app.itivio.ui.common.TimeText
 import app.itivio.ui.theme.ItivioTheme
 import java.time.Instant
 import java.time.ZoneId
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
+import app.itivio.ui.settings.AboutScreen
+import app.itivio.ui.settings.OpenSourceLicensesScreen
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.performScrollToNode
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -213,4 +227,24 @@ class AccessibilitySemanticsTest {
         compose.onAllNodesWithText("Where to board").assertCountEquals(0)
     }
 
+
+    @Test
+    fun `about and licenses have named back buttons and headings`() {
+        var licenses by mutableStateOf(false)
+        compose.setContent {
+            ItivioTheme(dynamicColor = false) {
+                if (licenses) OpenSourceLicensesScreen(onBack = {}, onOpen = { _, _ -> })
+                else AboutScreen(version = "1.0.1", onBack = {}, onLicense = { _, _ -> }, onLicenses = { licenses = true })
+            }
+        }
+        fun headings() = compose.onAllNodes(isHeading()).fetchSemanticsNodes()
+            .mapNotNull { node -> node.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text } }
+        compose.onNode(hasContentDescription("Back") and hasClickAction()).assertIsDisplayed()
+        assertTrue(headings().containsAll(listOf("About", "Developer", "Credits")))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Open-source licenses"))
+        compose.onNode(hasText("Open-source licenses") and hasClickAction()).performClick()
+        compose.onNode(hasContentDescription("Back") and hasClickAction()).assertIsDisplayed()
+        assertTrue("Open-source licenses" in headings())
+        assertTrue(headings().any { it.startsWith("Apache License 2.0") })
+    }
 }

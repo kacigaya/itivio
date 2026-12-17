@@ -10,6 +10,7 @@ Notes for the maintainer's development host and the Docker Android test device a
 
 - Gradle wrapper 9.9.2, AGP 9.5.3 (built-in Kotlin), Kotlin 2.4.21, JDK 21.
 - Android SDK: set its path in `local.properties` (not committed). The app compiles against `android-37.2`.
+- kit: the shared Compose design system (`app.kit:ui`), a Git submodule at `kit/` from `https://github.com/kacigaya/kit.git`, added with `includeBuild("kit")` in `settings.gradle.kts`. Clone with `git clone --recursive https://github.com/kacigaya/itivio.git`, or run `git submodule update --init` in an existing clone. kit builds with its own `local.properties`: copy the app's file into `kit/`, or set `ANDROID_HOME`. kit must use the same AGP version as the app. It raises the Compose BOM to 2026.12.00 and the Kotlin stdlib to 2.5.0. Update it with `git submodule update --remote kit`, then commit the new submodule commit.
 
 ## Commands
 
@@ -21,6 +22,7 @@ Notes for the maintainer's development host and the Docker Android test device a
 
 ## Layout
 
+- `kit/`: the kit submodule (included build, not a module of this build). Do not edit it here.
 - `app/`: the only Gradle module (`:app`). Sources are in `app/src/main/kotlin/app/itivio/`, in the packages `domain`, `data`, and `ui`.
 - `app/schemas/`: exported Room schemas.
 - `app/src/test/`: unit, Robolectric, and screenshot tests. Fixtures are in `resources/`, screenshot references in `screenshots/`.
@@ -30,7 +32,7 @@ Notes for the maintainer's development host and the Docker Android test device a
 - `assets/`: logo, README images, and `demo.gif`.
 - `fastlane/metadata/android/`: store listing text and images in `en-US` and `fr-FR`.
 - `licenses/`: license texts of bundled fonts.
-- `.github/`: the workflows `ci.yml`, `release.yml`, and `pages.yml`, and `dependabot.yml`.
+- `.github/`: the workflows `ci.yml`, `release.yml`, and `pages.yml`, and `dependabot.yml`. `ci.yml` and `release.yml` check out with `submodules: recursive`. Dependabot also updates the `kit` submodule (`gitsubmodule`).
 
 ### Design mockups
 
@@ -62,6 +64,8 @@ Notes for the maintainer's development host and the Docker Android test device a
 - User-facing strings go in `res/values/strings.xml`. Each translatable string also needs its French text in `res/values-fr/strings.xml`. A new language needs an entry in `res/xml/locales_config.xml`.
 - Icons are Material Symbols Rounded, filled (`<name>_fill1_24px.xml` in google/material-design-icons, without the `android:tint` attribute), as vector drawables in `res/drawable/` (`ic_<name>.xml`).
 - The typeface is Google Sans Flex, bundled unmodified in `res/font/google_sans_flex.ttf` under the SIL Open Font License 1.1. Keep `licenses/GoogleSansFlex-OFL.txt` with it.
+- The About screen (`ui/settings/AboutScreen.kt`) uses kit's `AboutScreen`, `LicensesScreen`, and `LicenseTextScreen` with the app theme, not `KitTheme`. The app passes every text.
+- When a runtime dependency changes, update `ui/settings/OpenSourceLicenses.kt` from `./gradlew :app:dependencies --configuration releaseRuntimeClasspath`: one entry per library family, with its version. Take each license from the dependency POM or the upstream LICENSE file. A new license kind needs a `License` value, its strings, and its text in `res/raw/`. Bundled fonts, icons, map styles, and data are in the list too.
 - A string with `<b>` markup is read with `markedStringResource`. Keep the markup escaped (`&lt;b>`).
 
 ## Testing

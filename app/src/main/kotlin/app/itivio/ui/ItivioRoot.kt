@@ -74,6 +74,9 @@ import app.itivio.ui.disruptions.DisruptionsScreen
 import app.itivio.ui.disruptions.DisruptionsViewModel
 import app.itivio.ui.explore.ExploreScreen
 import app.itivio.ui.settings.AboutScreen
+import app.itivio.ui.settings.License
+import app.itivio.ui.settings.LicenseScreen
+import app.itivio.ui.settings.OpenSourceLicensesScreen
 import app.itivio.ui.settings.SettingsScreen
 import app.itivio.ui.settings.SettingsViewModel
 import app.itivio.ui.itinerary.ItineraryPeekHeight
@@ -139,6 +142,8 @@ import app.itivio.domain.TransitMode
 @Serializable data object DisruptionsRoute : NavKey
 @Serializable data object SettingsRoute : NavKey
 @Serializable data object AboutRoute : NavKey
+@Serializable data object LicensesRoute : NavKey
+@Serializable data class LicenseRoute(val title: String, val license: License) : NavKey
 
 /** Routes that show the planning session. After process death they wait for the session to plan again. */
 private val NavKey.needsSession: Boolean get() = this == ResultsRoute || this is ItineraryRoute || this is WalkRoute
@@ -410,7 +415,21 @@ internal fun ItivioRoot(
                             )
                         }
                         entry<AboutRoute>(metadata = FullScreenPage) {
-                            AboutScreen(version = BuildConfig.VERSION_NAME, onBack = { backStack.pop(planner) })
+                            AboutScreen(
+                                version = BuildConfig.VERSION_NAME,
+                                onBack = { backStack.pop(planner) },
+                                onLicense = { title, license -> backStack.push(LicenseRoute(title, license)) },
+                                onLicenses = { backStack.push(LicensesRoute) },
+                            )
+                        }
+                        entry<LicensesRoute>(metadata = FullScreenPage) {
+                            OpenSourceLicensesScreen(
+                                onBack = { backStack.pop(planner) },
+                                onOpen = { title, license -> backStack.push(LicenseRoute(title, license)) },
+                            )
+                        }
+                        entry<LicenseRoute>(metadata = FullScreenPage) { route ->
+                            LicenseScreen(route.title, route.license, onBack = { backStack.pop(planner) })
                         }
                         entry<StopRoute> { route ->
                             // Scoped to this entry, so the board refreshes only while it is open.

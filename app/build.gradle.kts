@@ -107,6 +107,7 @@ androidComponents {
 }
 
 dependencies {
+    implementation("app.kit:ui")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)

@@ -87,7 +87,7 @@ The preview uses the easing of the system back animations, `(0.1, 0.1, 0, 1)`. T
 
 A compact window has no navigation bar. Its home sheet has two pages, Departures and Disruptions. The two page titles are tabs above the list: a swipe on the list or a tap on a title changes the page. The title of the page on screen has the `onSurface` color, and the other title has `outline`. A badge on "Disruptions" gives the number of alerts. "Back" on the Disruptions page goes to the Departures page. The map, the search bar, and the saved places stay in place.
 
-Medium and wider windows have two top-level destinations, Map and Disruptions, on a navigation rail at the start. Only these two screens show the rail: the results, the itinerary, the stop, the walking view, the settings, and the about screen have a back button. "Back" on Disruptions goes to the map. The change to the home pages for wide windows is deferred.
+Medium and wider windows have two top-level destinations, Map and Disruptions, on a navigation rail at the start. Only these two screens show the rail: the results, the itinerary, the stop, the walking view, the settings, the about screen, and the license screens have a back button. "Back" on Disruptions goes to the map. The change to the home pages for wide windows is deferred.
 
 The settings button is at the end of the search bar on home.
 
