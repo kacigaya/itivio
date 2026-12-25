@@ -8,8 +8,8 @@ logs, screenshots, or test fixtures.
 ## Set up
 
 1. Install JDK 21 and the Android SDK for compile SDK 37.
-2. Clone the repository with its submodule: `git clone --recursive https://github.com/kacigaya/itivio.git`.
-3. Set `sdk.dir` in an untracked `local.properties` file and copy it into `kit/`, or set `ANDROID_HOME`.
+2. Clone the repository: `git clone https://github.com/kacigaya/itivio.git`.
+3. Set `sdk.dir` in an untracked `local.properties` file, or set `ANDROID_HOME`.
 4. Read [architecture](docs/architecture.md), [design](docs/design.md), and [quality checks](docs/quality.md).
 5. Run `./gradlew :app:assembleDebug`.
 

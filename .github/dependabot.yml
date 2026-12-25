@@ -8,10 +8,6 @@ updates:
     groups:
       gradle:
         patterns: ["*"]
-  - package-ecosystem: gitsubmodule
-    directory: /
-    schedule:
-      interval: weekly
   - package-ecosystem: github-actions
     assignees: ["kacigaya"]
     directory: /
