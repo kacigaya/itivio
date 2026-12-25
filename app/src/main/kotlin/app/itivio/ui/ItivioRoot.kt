@@ -106,7 +106,7 @@ import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.maplibre.compose.location.LocationPermission
-import org.maplibre.compose.location.HeadingMeasurement
+import org.maplibre.compose.location.HeadingEvent
 import org.maplibre.compose.location.HeadingProvider
 import org.maplibre.compose.location.HeadingRequest
 import org.maplibre.compose.location.LocationAccuracy
@@ -660,7 +660,7 @@ private val WalkHeadingRequest = HeadingRequest(HeadingRequest.Standard) { minim
 
 /** Gives no heading, so the compass sensor stays off outside the walking view. */
 private object NoHeading : HeadingProvider {
-    override fun updates(request: HeadingRequest) = emptyFlow<HeadingMeasurement>()
+    override fun updates(request: HeadingRequest) = emptyFlow<HeadingEvent>()
 }
 
 /** The departures are in time order, so a stop gets the line of its next departure. */
