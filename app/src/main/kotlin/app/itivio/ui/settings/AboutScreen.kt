@@ -63,6 +63,7 @@ fun AboutScreen(
                 AboutDeveloperRow(
                     name = stringResource(R.string.about_developer_name),
                     summary = stringResource(R.string.about_developer_summary),
+                    avatar = painterResource(R.drawable.developer_avatar),
                     openIcon = open,
                     onClick = { uriHandler.openUri(url) },
                 )

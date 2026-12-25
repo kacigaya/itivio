@@ -10,7 +10,7 @@ Notes for the maintainer's development host and the Docker Android test device a
 
 - Gradle wrapper 9.9.2, AGP 9.5.3 (built-in Kotlin), Kotlin 2.5.0, JDK 21.
 - Android SDK: set its path in `local.properties` (not committed). The app compiles against `android-37.2`.
-- kit: the shared Compose design system (`app.kit:ui`), a Git submodule at `kit/` from `https://github.com/kacigaya/kit.git`, added with `includeBuild("kit")` in `settings.gradle.kts`. Clone with `git clone --recursive https://github.com/kacigaya/itivio.git`, or run `git submodule update --init` in an existing clone. kit builds with its own `local.properties`: copy the app's file into `kit/`, or set `ANDROID_HOME`. kit must use the same AGP version as the app. It raises the Compose BOM to 2026.12.00 and the Kotlin stdlib to 2.5.0. Update it with `git submodule update --remote kit`, then commit the new submodule commit.
+- kit (https://github.com/kacigaya/kit), the shared Compose UI library, comes from Maven Central as `io.github.kacigaya:kit-ui` (`kit` in `gradle/libs.versions.toml`). Dependabot updates it. Its README has the API and rules.
 
 ## Commands
 
@@ -22,7 +22,6 @@ Notes for the maintainer's development host and the Docker Android test device a
 
 ## Layout
 
-- `kit/`: the kit submodule (included build, not a module of this build). Do not edit it here.
 - `app/`: the only Gradle module (`:app`). Sources are in `app/src/main/kotlin/app/itivio/`, in the packages `domain`, `data`, and `ui`.
 - `app/schemas/`: exported Room schemas.
 - `app/src/test/`: unit, Robolectric, and screenshot tests. Fixtures are in `resources/`, screenshot references in `screenshots/`.
@@ -32,7 +31,7 @@ Notes for the maintainer's development host and the Docker Android test device a
 - `assets/`: logo, README images, and `demo.gif`.
 - `fastlane/metadata/android/`: store listing text and images in `en-US` and `fr-FR`.
 - `licenses/`: license texts of bundled fonts.
-- `.github/`: the workflows `ci.yml`, `release.yml`, and `pages.yml`, and `dependabot.yml`. `ci.yml` and `release.yml` check out with `submodules: recursive`. Dependabot also updates the `kit` submodule (`gitsubmodule`).
+- `.github/`: the workflows `ci.yml`, `release.yml`, and `pages.yml`, and `dependabot.yml`.
 
 ### Design mockups
 
