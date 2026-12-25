@@ -8,7 +8,7 @@ Notes for the maintainer's development host and the Docker Android test device a
 
 ## Toolchain
 
-- Gradle wrapper 9.9.2, AGP 9.5.3 (built-in Kotlin), Kotlin 2.4.21, JDK 21.
+- Gradle wrapper 9.9.2, AGP 9.5.3 (built-in Kotlin), Kotlin 2.5.0, JDK 21.
 - Android SDK: set its path in `local.properties` (not committed). The app compiles against `android-37.2`.
 - kit: the shared Compose design system (`app.kit:ui`), a Git submodule at `kit/` from `https://github.com/kacigaya/kit.git`, added with `includeBuild("kit")` in `settings.gradle.kts`. Clone with `git clone --recursive https://github.com/kacigaya/itivio.git`, or run `git submodule update --init` in an existing clone. kit builds with its own `local.properties`: copy the app's file into `kit/`, or set `ANDROID_HOME`. kit must use the same AGP version as the app. It raises the Compose BOM to 2026.12.00 and the Kotlin stdlib to 2.5.0. Update it with `git submodule update --remote kit`, then commit the new submodule commit.
 
