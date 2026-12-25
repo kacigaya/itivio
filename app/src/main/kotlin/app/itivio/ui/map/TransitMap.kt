@@ -330,13 +330,11 @@ internal fun TransitMap(
     }
     val currentOnCameraIdle by rememberUpdatedState(onCameraIdle)
     LaunchedEffect(mapState) {
-        snapshotFlow { if (mapState.isCameraMoving) null else mapState.cameraPosition }
-            .distinctUntilChanged()
-            .collect { position ->
-                if (position == null) return@collect
-                // The map has no area before its first layout.
-                val bounds = runCatching { mapState.getVisibleBounds() }.getOrNull() ?: return@collect
-                currentOnCameraIdle(StopBox(bounds.south, bounds.west, bounds.north, bounds.east), position.zoom)
+        snapshotFlow { if (mapState.isCameraMoving) null else mapState.viewport }
+            .filterNotNull()
+            .collect { viewport ->
+                val bounds = viewport.visibleBounds
+                currentOnCameraIdle(StopBox(bounds.south, bounds.west, bounds.north, bounds.east), viewport.cameraPosition.zoom)
             }
     }
     // First fix: move from the overview to the user once, unless a route is already shown or the

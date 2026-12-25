@@ -8,7 +8,7 @@ Notes for the maintainer's development host and the Docker Android test device a
 
 ## Toolchain
 
-- Gradle wrapper 9.9.2, AGP 9.5.3 (built-in Kotlin), Kotlin 2.4.21, JDK 21.
+- Gradle wrapper 9.9.2, AGP 9.5.3 (built-in Kotlin), Kotlin 2.5.0, JDK 21.
 - Android SDK: set its path in `local.properties` (not committed). The app compiles against `android-37.2`.
 - kit (https://github.com/kacigaya/kit), the shared Compose UI library, comes from Maven Central as `io.github.kacigaya:kit-ui` (`kit` in `gradle/libs.versions.toml`). Dependabot updates it. Its README has the API and rules.
 
