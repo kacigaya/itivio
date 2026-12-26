@@ -29,16 +29,10 @@
 - Map with your current location.
 - Place and stop search with suggestions.
 - Favorite places and stops, Home and Work shortcuts, and recent searches. They stay on your device.
-- Departures from stops near you, with live countdowns.
-- A departure board for each stop, with filters for each line and service alerts for the selected line. Tap a stop on the map, or select "Show departures" for a stop in the search.
-- Journey planning with all public transport modes. Leave now, leave at a time, or arrive by a time.
-- Journey options: transport modes, a transfer limit, wheelchair-accessible routing, and walking speed. The app keeps them between starts.
-- Routes grouped by line, with the next departures of each route.
-- Sort routes by duration, transfers, or walking distance.
-- Walk-only routes, when walking is a good choice.
-- Service alerts on the route cards and in the journey details.
-- Journey details: stops, platforms, times, and the route on the map. Departure skeletons show while the boarding hints and train lists load. They appear together. The trip tracker follows new delays while the details are open.
-- Recent journey results and live times stay in memory for 30 seconds, so screens can reopen without a loading wait.
+- See live countdowns nearby. Tap a stop on the map or select “Show departures” in search to filter departures and alerts by line.
+- Leave now or set a departure or arrival time. The app remembers transit modes, transfer limits, wheelchair routing and walking speed.
+- Compare routes grouped by line with upcoming departures, alerts and walk-only options. Sort by duration, transfers or walking distance.
+- Journey details show stops, platforms, times, alerts and a map. Boarding hints and train lists appear together. Delays update while the screen is open. Results and live times stay in memory for 30 seconds.
 - Where to board the metro in Paris: the part of the train that stops nearest to your transfer or exit. Show the exit number and name below the arrival stop. The app picks the exit nearest to your destination. This is an estimate and does not check street access or lifts. The data ships with the app, so it sends no request.
 - Walking directions: the next turn, the distance to it, the remaining time, and the arrival time. The map follows your position and heading.
 - The app keeps your search when Android stops it in the background, and plans it again.
