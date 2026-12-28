@@ -156,15 +156,17 @@ Limits: Glance text uses fixed `sp`, so the widget ignores the font scale of And
 
 ## Settings and about
 
-The about page has a tonal "What’s new" button beside the version. It opens the GitHub release of that version in the browser. The APK is installed by hand, so no store shows the changes. The app itself sends no request.
+The about page starts with the walking pin on a round tile, the app name, and the version. A tonal "What’s new" button is below the version. It opens the GitHub release of that version in the browser. The APK is installed by hand, so no store shows the changes. The app itself sends no request.
 The Language row gives the language the app shows and whether it follows the device or is set for this app ("English · follows the device"). The Journey options row lists only the options away from their default ("2 modes off · At most 1 transfer · Fast walking"), or names the defaults.
 A "Notifications" group has "Disruption alerts", off by default. Its text says what it sends. Turning it on asks for the notification permission (Android 13 and later). A second switch, "Severe alerts only", shows while it is on, and is on by default. A notification gives the header of the alert as its title, and the lines and the stops as its text. A tap opens the app. One check notifies at most 3 alerts.
 
 At larger text sizes, the theme choices use a vertical radio group so each label stays readable. Each choice keeps its icon.
 
-Settings has four groups of rows on cards: appearance (theme as a row of connected buttons with an icon and a label: System, Light, and Dark; language, which opens the Android setting on Android 13 and later), journeys (the journey options dialog of the results), stored data (clear recent searches; delete all app data, in `error` color, with a confirmation dialog), and about.
+Settings, About, and the license pages use the screens and rows of kit, with the colors and the typeface of the app. The title is large and moves into the top bar on scroll. The rows of a group are connected `surfaceContainer` rows with plain icons.
 
-About shows the version, the license, the source code link, the data credits, the font and icon licenses, and the privacy text. Each credit opens its web page.
+Settings has five groups: appearance (theme as a row of connected buttons with an icon and a label: System, Light, and Dark; language, which opens the Android setting on Android 13 and later), journeys (the journey options dialog of the results; travel time to Home and Work), notifications, stored data (clear recent searches; delete all app data, with a confirmation dialog whose "Delete" button has the `error` color), and about.
+
+About shows the version, the license, the source code link, the data credits, the font and icon licenses, and the privacy text. Each credit opens its web page. The open-source licenses page has a search field for component and license names. A tap on a component opens it in place, with a short summary of its license and a "Read license" button.
 
 ## Stops on the map
 

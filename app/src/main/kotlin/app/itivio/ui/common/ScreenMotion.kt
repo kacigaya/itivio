@@ -26,6 +26,8 @@ import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import app.kit.theme.KitEasing
+import app.kit.theme.screenCornerRadius
 
 /** The time of a forward screen change. */
 private const val ForwardMillis = 450
@@ -209,9 +211,9 @@ internal class ScreenMotionState {
             }
             return
         }
-        val atRelease = BackGestureEasing.transform(release)
+        val atRelease = KitEasing.BackGesture.transform(release)
         val amount = when {
-            inGesture -> BackGestureEasing.transform(progress)
+            inGesture -> KitEasing.BackGesture.transform(progress)
             progress < release -> atRelease * progress / release
             else -> atRelease
         }

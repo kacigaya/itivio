@@ -2,6 +2,7 @@ package app.itivio.ui.common
 
 import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.NavigationEventTransitionState
+import app.kit.theme.KitEasing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -80,7 +81,7 @@ class ScreenMotionStateTest {
     fun `gesture in progress pulls the card down by its eased progress`() {
         back(gesture(0.3f), 0.3f)
 
-        val eased = BackGestureEasing.transform(0.3f)
+        val eased = KitEasing.BackGesture.transform(0.3f)
         assertEquals(PreviewDrop * eased, card.drop, 1e-6f)
         assertEquals(eased, below.alpha, 1e-6f)
     }
@@ -92,7 +93,7 @@ class ScreenMotionStateTest {
 
         back(null, 0.7f)
         assertTrue(card.drop > preview && card.drop < 1f)
-        val eased = BackGestureEasing.transform(0.4f)
+        val eased = KitEasing.BackGesture.transform(0.4f)
         assertEquals(eased + (1f - eased) / 2f, below.alpha, 1e-6f)
 
         back(null, 1f)
@@ -105,7 +106,7 @@ class ScreenMotionStateTest {
         back(gesture(0.4f), 0.4f)
 
         back(null, 0.2f)
-        val eased = BackGestureEasing.transform(0.4f)
+        val eased = KitEasing.BackGesture.transform(0.4f)
         assertEquals(PreviewDrop * eased / 2f, card.drop, 1e-6f)
         assertEquals(eased / 2f, below.alpha, 1e-6f)
 

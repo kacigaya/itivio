@@ -63,8 +63,8 @@ Notes for the maintainer's development host and the Docker Android test device a
 - User-facing strings go in `res/values/strings.xml`. Each translatable string also needs its French text in `res/values-fr/strings.xml`. A new language needs an entry in `res/xml/locales_config.xml`.
 - Icons are Material Symbols Rounded, filled (`<name>_fill1_24px.xml` in google/material-design-icons, without the `android:tint` attribute), as vector drawables in `res/drawable/` (`ic_<name>.xml`).
 - The typeface is Google Sans Flex, bundled unmodified in `res/font/google_sans_flex.ttf` under the SIL Open Font License 1.1. Keep `licenses/GoogleSansFlex-OFL.txt` with it.
-- The About screen (`ui/settings/AboutScreen.kt`) uses kit's `AboutScreen`, `LicensesScreen`, and `LicenseTextScreen` with the app theme, not `KitTheme`. The app passes every text.
-- When a runtime dependency changes, update `ui/settings/OpenSourceLicenses.kt` from `./gradlew :app:dependencies --configuration releaseRuntimeClasspath`: one entry per library family, with its version. Take each license from the dependency POM or the upstream LICENSE file. A new license kind needs a `License` value, its strings, and its text in `res/raw/`. Bundled fonts, icons, map styles, and data are in the list too.
+- Settings, About, and the license screens (`ui/settings/`) use kit's `KitScreen`, `AboutScreen`, `LicensesScreen`, `LicenseTextScreen`, and rows with the app theme, not `KitTheme`. The app passes every text. Give each row its `index` and the real `count` of its group.
+- When a runtime dependency changes, update `ui/settings/OpenSourceLicenses.kt` from `./gradlew :app:dependencies --configuration releaseRuntimeClasspath`: one entry per library family, with its version. Take each license from the dependency POM or the upstream LICENSE file. A new license kind needs a `License` value, its strings (title, short name, and summary), and its text in `res/raw/`. Bundled fonts, icons, map styles, and data are in the list too.
 - A string with `<b>` markup is read with `markedStringResource`. Keep the markup escaped (`&lt;b>`).
 
 ## Testing

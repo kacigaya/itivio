@@ -5,6 +5,10 @@ All 0.x versions are pre-releases. Entries below follow the Git tags. See the
 
 ## Unreleased
 
+- Find a component or a license by name on the open-source licenses page. A tap on a component now says what its license allows, with a "Read license" button for the full text.
+- Settings, About, and the license pages share one look: a large title that moves into the top bar, connected rows, and switches with a check or a cross.
+- The Delete button is easier to tell from Cancel when you delete all app data.
+
 ## 1.0.1
 
 - Keep walking progress steady through short GPS errors and reroute only after a sustained deviation.

@@ -44,11 +44,11 @@ import app.itivio.R
 import app.itivio.domain.JourneyOptions
 import app.itivio.domain.TransitMode
 import app.itivio.domain.WalkingSpeed
-import app.itivio.ui.common.Choice
-import app.itivio.ui.common.ChoiceButtons
 import app.itivio.ui.common.icon
 import app.itivio.ui.common.label
 import app.itivio.ui.common.shortLabel
+import app.kit.ui.Choice
+import app.kit.ui.ChoiceButtons
 
 /** Opens the journey options. Selected when an option is not at its default. */
 @Composable
@@ -121,7 +121,7 @@ private fun JourneyOptionsFields(options: JourneyOptions, onChange: (JourneyOpti
     // One row of short buttons. The line below gives the choice in words.
     ChoiceButtons(
         choices = limits.map { limit ->
-            if (limit == null) Choice(transferLimitLabel(limit), icon = R.drawable.ic_all_inclusive, text = null)
+            if (limit == null) Choice(transferLimitLabel(limit), icon = painterResource(R.drawable.ic_all_inclusive), text = null)
             else Choice(transferLimitLabel(limit), text = limit.toString())
         },
         selected = limits.indexOf(options.maxTransfers),
@@ -149,7 +149,7 @@ private fun JourneyOptionsFields(options: JourneyOptions, onChange: (JourneyOpti
     Text(stringResource(R.string.options_walking_speed), style = MaterialTheme.typography.bodyLarge)
     ChoiceButtons(
         // More arrows for more speed. The arrows point in the direction of travel.
-        choices = WalkingSpeed.entries.map { Choice(stringResource(it.label()), icon = it.icon(), iconRotation = 90f) },
+        choices = WalkingSpeed.entries.map { Choice(stringResource(it.label()), icon = painterResource(it.icon()), iconRotation = 90f) },
         selected = options.walkingSpeed.ordinal,
         onSelect = { onChange(options.copy(walkingSpeed = WalkingSpeed.entries[it])) },
         enabled = !options.wheelchair,

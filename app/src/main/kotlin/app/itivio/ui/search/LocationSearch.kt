@@ -88,7 +88,6 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.lerp
-import app.itivio.ui.common.BackGestureEasing
 import kotlin.coroutines.cancellation.CancellationException
 import app.itivio.domain.Location
 import app.itivio.domain.LocationKind
@@ -109,6 +108,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import app.itivio.ui.nearby.StopDepartures
 import app.itivio.ui.nearby.toLocation
 import app.itivio.ui.common.formatDistance
+import app.kit.theme.KitEasing
 
 /**
  * The input field shared by the collapsed bar and the expanded search view. Both must use the
@@ -397,7 +397,7 @@ private fun SearchOverlay(
     PredictiveBackHandler(enabled = dragging || state.targetValue == SearchBarValue.Expanded) { gesture ->
         dragging = true
         try {
-            gesture.collect { state.snapTo(1f - SearchBackPreview * BackGestureEasing.transform(it.progress)) }
+            gesture.collect { state.snapTo(1f - SearchBackPreview * KitEasing.BackGesture.transform(it.progress)) }
             scope.launch { state.animateToCollapsed() }
         } catch (cancelled: CancellationException) {
             scope.launch { state.animateToExpanded() }

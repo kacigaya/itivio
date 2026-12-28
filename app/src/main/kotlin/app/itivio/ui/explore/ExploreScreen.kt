@@ -69,7 +69,6 @@ import app.itivio.domain.Location
 import app.itivio.domain.SavedPlaces
 import app.itivio.domain.Shortcut
 import app.itivio.domain.savedKey
-import app.itivio.ui.common.BackGestureEasing
 import app.itivio.ui.common.LoadState
 import app.itivio.ui.common.MapPanel
 import app.itivio.ui.nearby.StopDepartures
@@ -91,9 +90,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Button
-import app.itivio.ui.common.STACK_FONT_SCALE
 import androidx.compose.ui.platform.LocalDensity
 import app.itivio.ui.common.formatDuration
+import app.kit.theme.KitEasing
 import java.time.Duration
 
 // Drag handle, search row, shortcut chips, title, and the first departures.
@@ -188,7 +187,7 @@ fun ExploreScreen(
                 PredictiveBackHandler(enabled = pager.currentPage != 0) { gesture ->
                     val page = pager.currentPage
                     try {
-                        gesture.collect { pager.scrollToPage(page, -BackPreviewFraction * BackGestureEasing.transform(it.progress)) }
+                        gesture.collect { pager.scrollToPage(page, -BackPreviewFraction * KitEasing.BackGesture.transform(it.progress)) }
                         scope.launch { pager.animateScrollToPage(0) }
                     } catch (cancelled: CancellationException) {
                         scope.launch { pager.animateScrollToPage(page) }
@@ -374,7 +373,7 @@ private fun LocateButton(locationGranted: Boolean, onRequestLocation: () -> Unit
 @Composable
 private fun Intro(onRequestLocation: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val stacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE
+    val stacked = LocalDensity.current.fontScale >= 1.5f
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),

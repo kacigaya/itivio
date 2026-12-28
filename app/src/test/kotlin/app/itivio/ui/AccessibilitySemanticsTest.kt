@@ -13,8 +13,6 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.itivio.ui.itinerary.ItineraryScreen
-import app.itivio.ui.common.Choice
-import app.itivio.ui.common.ChoiceButtons
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -50,6 +48,8 @@ import app.itivio.ui.settings.OpenSourceLicensesScreen
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.performScrollToNode
+import app.kit.ui.Choice
+import app.kit.ui.ChoiceButtons
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

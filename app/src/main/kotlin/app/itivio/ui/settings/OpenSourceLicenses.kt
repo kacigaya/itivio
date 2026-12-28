@@ -4,15 +4,15 @@ import androidx.annotation.RawRes
 import androidx.annotation.StringRes
 import app.itivio.R
 
-enum class License(@StringRes val title: Int, @StringRes val short: Int, @RawRes val text: Int) {
-    Apache2(R.string.license_apache_2_0, R.string.license_apache_2_0_short, R.raw.license_apache_2_0),
-    Bsd3(R.string.license_bsd_3_clause, R.string.license_bsd_3_clause_short, R.raw.license_bsd_3_clause),
-    Bsd2(R.string.license_bsd_2_clause, R.string.license_bsd_2_clause_short, R.raw.license_bsd_2_clause),
-    Mit(R.string.license_mit, R.string.license_mit_short, R.raw.license_mit),
-    Ofl(R.string.license_ofl_1_1, R.string.license_ofl_1_1_short, R.raw.license_ofl_1_1),
-    CcBy4(R.string.license_cc_by_4_0, R.string.license_cc_by_4_0_short, R.raw.license_cc_by_4_0),
-    Etalab2(R.string.license_etalab_2_0, R.string.license_etalab_2_0_short, R.raw.license_etalab_2_0),
-    Gpl3(R.string.license_gpl_3_0, R.string.license_gpl_3_0, R.raw.license_gpl_3_0),
+enum class License(@StringRes val title: Int, @StringRes val short: Int, @RawRes val text: Int, @StringRes val summary: Int) {
+    Apache2(R.string.license_apache_2_0, R.string.license_apache_2_0_short, R.raw.license_apache_2_0, R.string.license_apache_2_0_summary),
+    Bsd3(R.string.license_bsd_3_clause, R.string.license_bsd_3_clause_short, R.raw.license_bsd_3_clause, R.string.license_bsd_3_clause_summary),
+    Bsd2(R.string.license_bsd_2_clause, R.string.license_bsd_2_clause_short, R.raw.license_bsd_2_clause, R.string.license_bsd_2_clause_summary),
+    Mit(R.string.license_mit, R.string.license_mit_short, R.raw.license_mit, R.string.license_mit_summary),
+    Ofl(R.string.license_ofl_1_1, R.string.license_ofl_1_1_short, R.raw.license_ofl_1_1, R.string.license_ofl_1_1_summary),
+    CcBy4(R.string.license_cc_by_4_0, R.string.license_cc_by_4_0_short, R.raw.license_cc_by_4_0, R.string.license_cc_by_4_0_summary),
+    Etalab2(R.string.license_etalab_2_0, R.string.license_etalab_2_0_short, R.raw.license_etalab_2_0, R.string.license_etalab_2_0_summary),
+    Gpl3(R.string.license_gpl_3_0, R.string.license_gpl_3_0, R.raw.license_gpl_3_0, R.string.license_gpl_3_0_summary),
 }
 
 class OpenSourceComponent(val name: String, val license: License, val version: String = "", @StringRes val kind: Int? = null)
