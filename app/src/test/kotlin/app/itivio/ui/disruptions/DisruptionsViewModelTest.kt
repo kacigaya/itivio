@@ -17,6 +17,7 @@ import app.itivio.fixtures.MainDispatcherRule
 import app.itivio.ui.common.Failure
 import app.itivio.ui.common.LoadState
 import app.itivio.ui.common.UserLocation
+import app.itivio.ui.disruptions.DisruptionsViewModel.Companion.REFRESH_MILLIS
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.advanceTimeBy

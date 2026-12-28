@@ -582,7 +582,7 @@ open class ScreenshotTest {
     fun singleLongAlertIsFullyReadable() {
         val header = "The station is closed for maintenance. Use the temporary bus stop on the other side of the main road. ".repeat(4)
         compose.setContent {
-            ItivioTheme { app.itivio.ui.itinerary.AlertBanner(listOf(Alert(header, ""))) }
+            ItivioTheme { app.itivio.ui.common.AlertBanner(listOf(Alert(header, ""))) }
         }
         val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
         compose.onNodeWithText(header).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) {

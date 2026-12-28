@@ -11,6 +11,7 @@ import app.itivio.domain.StopTime
 import app.itivio.domain.TransitMode
 import app.itivio.fixtures.FakeRoutingRepository
 import app.itivio.fixtures.MainDispatcherRule
+import app.itivio.ui.itinerary.LineTimesViewModel.Companion.REFRESH_MILLIS
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn

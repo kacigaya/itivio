@@ -11,6 +11,7 @@ import app.itivio.domain.TransitMode
 import app.itivio.domain.Trip
 import app.itivio.fixtures.FakeRoutingRepository
 import app.itivio.fixtures.MainDispatcherRule
+import app.itivio.ui.itinerary.TripTrackerViewModel.Companion.REFRESH_MILLIS
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.advanceTimeBy

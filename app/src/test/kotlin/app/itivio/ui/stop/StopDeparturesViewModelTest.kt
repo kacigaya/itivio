@@ -11,6 +11,7 @@ import app.itivio.fixtures.FakeRoutingRepository
 import app.itivio.fixtures.MainDispatcherRule
 import app.itivio.ui.common.Failure
 import app.itivio.ui.common.LoadState
+import app.itivio.ui.stop.StopDeparturesViewModel.Companion.REFRESH_MILLIS
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.advanceTimeBy
