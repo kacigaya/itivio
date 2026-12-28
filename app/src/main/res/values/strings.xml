@@ -190,7 +190,7 @@
     <string name="licenses_search">Search components</string>
     <string name="licenses_search_clear">Clear search</string>
     <plurals name="licenses_found">
-        <item quantity="one">%1$d of %2$d component</item>
+        <item quantity="one">%1$d of %2$d components</item>
         <item quantity="other">%1$d of %2$d components</item>
     </plurals>
     <string name="licenses_none">No component found</string>
