@@ -20,7 +20,6 @@ import app.itivio.domain.Leg
 import app.itivio.domain.TransitMode
 import app.itivio.domain.WalkRoute
 import app.itivio.ui.common.icon
-import kotlinx.coroutines.flow.filter
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull

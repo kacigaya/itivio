@@ -34,7 +34,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.itivio.R
 import app.itivio.domain.Departure
-import app.itivio.domain.Line
 import app.itivio.ui.common.AlertBanner
 import app.itivio.ui.common.FailureState
 import app.itivio.ui.common.LineBadge

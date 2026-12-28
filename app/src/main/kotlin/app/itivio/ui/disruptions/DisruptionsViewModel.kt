@@ -6,7 +6,6 @@ import app.itivio.domain.Disruption
 import app.itivio.domain.GeoPoint
 import app.itivio.domain.PlacesRepository
 import app.itivio.domain.RoutingRepository
-import app.itivio.domain.SavedPlaces
 import app.itivio.domain.disruptionsOf
 import app.itivio.ui.common.Failure
 import app.itivio.ui.common.LoadState
