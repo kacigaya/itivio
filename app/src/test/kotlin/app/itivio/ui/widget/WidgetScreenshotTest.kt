@@ -89,9 +89,9 @@ class WidgetScreenshotTest {
         )
     }
 
-    @Test fun widget() = capture("widget_departures", "S+U Alexanderplatz")
+    @Test fun widget() = capture("widget/widget_departures", "S+U Alexanderplatz")
 
-    @Test fun widgetWithoutStop() = capture("widget_pick_stop", null)
+    @Test fun widgetWithoutStop() = capture("widget/widget_pick_stop", null)
 
     @Test fun `the widget shows the next three departures from now`() {
         assertEquals(listOf("1", "2", "3"), widgetDepartures(departures, now).map { it.tripId })

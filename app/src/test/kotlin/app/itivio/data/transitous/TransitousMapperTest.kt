@@ -1,6 +1,5 @@
 package app.itivio.data.transitous
 
-import app.itivio.data.transitous.*
 import app.itivio.data.transitousJson
 import app.itivio.domain.AlertCause
 import app.itivio.domain.AlertEffect

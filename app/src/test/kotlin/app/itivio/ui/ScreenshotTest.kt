@@ -153,8 +153,8 @@ open class ScreenshotTest {
                         outputDirectoryPath = "build/outputs/roborazzi",
                         // ARM64 and x86_64 differ at a few antialiased edge pixels: clock hands, the avatar clip, and icons.
                         changeThreshold = when (name) {
-                            "travel_time" -> 0.00005f
-                            "about" -> 0.0006f
+                            "results/travel_time" -> 0.00005f
+                            "settings/about" -> 0.0006f
                             else -> 0f
                         },
                     ),
@@ -175,7 +175,7 @@ open class ScreenshotTest {
 
     @OptIn(ExperimentalMaterial3Api::class)
     @Test
-    fun search() = capture("search") {
+    fun search() = capture("search/search") {
         val state = rememberSearchBarState()
         val text = rememberTextFieldState()
         LaunchedEffect(Unit) { state.animateToExpanded() }
@@ -183,7 +183,7 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun searchNearby() = capture("search_nearby") {
+    fun searchNearby() = capture("search/search_nearby") {
         val state = rememberSearchBarState()
         val text = rememberTextFieldState()
         LaunchedEffect(Unit) { state.animateToExpanded() }
@@ -195,7 +195,7 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun explore() = capture("explore") {
+    fun explore() = capture("home/explore") {
         ExploreScreen(
             wide = false, locationGranted = false, nearby = LoadState.Idle, now = t0,
             disruptions = LoadState.Ready(DisruptionGroups()),
@@ -205,7 +205,7 @@ open class ScreenshotTest {
 
     /** A wide window keeps its Disruptions page, so its home has one list with a title. */
     @Test
-    fun exploreWide() = capture("explore_wide") {
+    fun exploreWide() = capture("home/explore_wide") {
         ExploreScreen(
             wide = true, locationGranted = true, nearby = LoadState.Ready(sampleDepartures), now = t0,
             onRequestLocation = {}, onRecenter = {}, onRetryNearby = {}, onDestination = {}, onStop = {}, onSettings = {},
@@ -214,7 +214,7 @@ open class ScreenshotTest {
 
     @Test
     fun homeDisruptions() = capture(
-        "home_disruptions",
+        "home/home_disruptions",
         prepare = {
             // A semantics action leaves no touch ripple in the image.
             compose.onNodeWithText("Disruptions").performSemanticsAction(SemanticsActions.OnClick)
@@ -234,7 +234,7 @@ open class ScreenshotTest {
             home = FakeRoutingRepository.location("Rue de Rivoli 12"),
             favorites = listOf(FakeRoutingRepository.location("S+U Alexanderplatz"), FakeRoutingRepository.location("Tempelhofer Feld")),
         )
-        capture("explore_saved") {
+        capture("home/explore_saved") {
             ExploreScreen(
                 wide = false, locationGranted = true, nearby = LoadState.Ready(sampleDepartures), now = t0,
                 disruptions = LoadState.Ready(sampleDisruptions()),
@@ -245,7 +245,7 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun nearby() = capture("nearby") {
+    fun nearby() = capture("home/nearby") {
         ExploreScreen(
             wide = false, locationGranted = true, nearby = LoadState.Ready(sampleDepartures), now = t0,
             disruptions = LoadState.Ready(DisruptionGroups()),
@@ -254,7 +254,7 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun nearbyLoading() = capture("nearby_loading") {
+    fun nearbyLoading() = capture("home/nearby_loading") {
         ExploreScreen(
             wide = false, locationGranted = true, nearby = LoadState.Loading, now = t0,
             disruptions = LoadState.Loading,
@@ -263,7 +263,7 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun resultsArriveBy() = capture("results_arrive_by") {
+    fun resultsArriveBy() = capture("results/results_arrive_by") {
         ResultsScreen(
             wide = false,
             now = t0.minusSeconds(240),
@@ -280,12 +280,12 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun travelTimeDialog() = capture("travel_time") {
+    fun travelTimeDialog() = capture("results/travel_time") {
         TravelTimeDialog(time = null, arriveBy = false, onDismiss = {}, onConfirm = { _, _ -> })
     }
 
     @Test
-    fun journeyOptionsDialog() = capture("journey_options") {
+    fun journeyOptionsDialog() = capture("results/journey_options") {
         JourneyOptionsDialog(
             options = JourneyOptions(excludedModes = setOf(TransitMode.COACH, TransitMode.FERRY), maxTransfers = 1),
             onDismiss = {},
@@ -294,7 +294,7 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun results() = capture("results") {
+    fun results() = capture("results/results") {
         ResultsScreen(
             wide = false,
             now = t0.minusSeconds(240),
@@ -311,7 +311,7 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun resultsOffline() = capture("results_offline") {
+    fun resultsOffline() = capture("results/results_offline") {
         ResultsScreen(
             wide = false,
             now = t0.minusSeconds(240),
@@ -326,7 +326,7 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun resultsEmpty() = capture("results_empty") {
+    fun resultsEmpty() = capture("results/results_empty") {
         ResultsScreen(
             wide = false,
             now = t0.minusSeconds(240),
@@ -342,7 +342,7 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun resultsLoading() = capture("results_loading") {
+    fun resultsLoading() = capture("results/results_loading") {
         ResultsScreen(
             wide = false,
             now = t0.minusSeconds(240),
@@ -357,11 +357,11 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun itinerary() = capture("itinerary") { Itinerary(wide = false) }
+    fun itinerary() = capture("itinerary/itinerary") { Itinerary(wide = false) }
 
     // The pane shows the steps below the sheet fold: the line times and the later legs.
     @Test
-    fun itineraryWide() = capture("itinerary_wide") { Itinerary(wide = true) }
+    fun itineraryWide() = capture("itinerary/itinerary_wide") { Itinerary(wide = true) }
 
     @Composable
     private fun Itinerary(wide: Boolean) {
@@ -385,7 +385,7 @@ open class ScreenshotTest {
 
     // Before the departure, with a reminder 5 minutes before it.
     @Test
-    fun itineraryReminder() = capture("itinerary_reminder") {
+    fun itineraryReminder() = capture("itinerary/itinerary_reminder") {
         val journey = sampleJourneys.first()
         ItineraryScreen(
             wide = true,
@@ -401,7 +401,7 @@ open class ScreenshotTest {
 
     // The boarding hints and the line times have not arrived: each leg shows its departures skeleton.
     @Test
-    fun itineraryLoading() = capture("itinerary_loading") {
+    fun itineraryLoading() = capture("itinerary/itinerary_loading") {
         val journey = sampleJourneys.first().let { sample ->
             sample.copy(legs = sample.legs.mapIndexed { index, leg ->
                 if (leg is Leg.Transit) leg.copy(from = leg.from.copy(stopId = "stop-$index")) else leg
@@ -414,7 +414,7 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun boardingPositions() = capture("boarding") {
+    fun boardingPositions() = capture("itinerary/boarding") {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val transfer = sampleJourneys.first().legs[3] as Leg.Transit
             val front = app.itivio.domain.TrainPart.FRONT
@@ -430,7 +430,7 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun stopBoard() = capture("stop") {
+    fun stopBoard() = capture("stop/stop") {
         StopScreen(
             wide = false,
             name = "S+U Alexanderplatz",
@@ -447,7 +447,7 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun stopLoading() = capture("stop_loading") {
+    fun stopLoading() = capture("stop/stop_loading") {
         StopScreen(
             wide = false, name = "S+U Alexanderplatz", departures = LoadState.Loading, now = t0, favorite = false,
             onBack = {}, onDirections = {}, onToggleFavorite = {}, onRetry = {},
@@ -455,12 +455,12 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun disruptionsLoading() = capture("disruptions_loading") {
+    fun disruptionsLoading() = capture("disruptions/disruptions_loading") {
         DisruptionsScreen(state = LoadState.Loading, now = t0, onRetry = {})
     }
 
     @Test
-    fun disruptions() = capture("disruptions") {
+    fun disruptions() = capture("disruptions/disruptions") {
         DisruptionsScreen(state = LoadState.Ready(sampleDisruptions()), now = t0, onRetry = {})
     }
 
@@ -473,12 +473,12 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun disruptionsEmpty() = capture("disruptions_empty") {
+    fun disruptionsEmpty() = capture("disruptions/disruptions_empty") {
         DisruptionsScreen(state = LoadState.Ready(DisruptionGroups()), now = t0, onRetry = {})
     }
 
     @Test
-    fun trainChoices() = capture("train_choices") {
+    fun trainChoices() = capture("itinerary/train_choices") {
         app.itivio.ui.itinerary.TrainDepartures(
             departures = sampleTrains,
             selectedVisit = sampleTrains.firstOrNull { it.tripId == "d1" }?.boardingVisit, now = t0,
@@ -488,7 +488,7 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun trainChoicesLoading() = capture("train_choices_loading") {
+    fun trainChoicesLoading() = capture("itinerary/train_choices_loading") {
         app.itivio.ui.itinerary.TrainDepartures(
             departures = emptyList(), selectedVisit = null, now = t0,
             loading = false, canSelect = true, changed = false, failed = false,
@@ -497,7 +497,7 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun trainChoicesFailed() = capture("train_choices_failed") {
+    fun trainChoicesFailed() = capture("itinerary/train_choices_failed") {
         app.itivio.ui.itinerary.TrainDepartures(
             departures = ruhlebenTrains.take(3).map { it.withArrival() },
             selectedVisit = ruhlebenTrains.take(3).firstOrNull { it.tripId == "d1" }?.boardingVisit, now = t0,
@@ -507,7 +507,7 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun settings() = capture("settings") {
+    fun settings() = capture("settings/settings") {
         SettingsScreen(
             theme = ThemeMode.SYSTEM, options = JourneyOptions(),
             onBack = {}, onTheme = {}, onOptions = {}, onClearRecents = {}, onDeleteAll = {}, onAbout = {},
@@ -515,7 +515,7 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun settingsAlerts() = capture("settings_alerts") {
+    fun settingsAlerts() = capture("settings/settings_alerts") {
         SettingsScreen(
             theme = ThemeMode.SYSTEM, options = JourneyOptions(),
             onBack = {}, onTheme = {}, onOptions = {}, onClearRecents = {}, onDeleteAll = {}, onAbout = {},
@@ -524,19 +524,19 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun about() = capture("about") { AboutScreen(version = "0.8.0", onBack = {}, onLicense = { _, _ -> }, onLicenses = {}) }
+    fun about() = capture("settings/about") { AboutScreen(version = "0.8.0", onBack = {}, onLicense = { _, _ -> }, onLicenses = {}) }
 
     @Test
-    fun licenses() = capture("licenses") { OpenSourceLicensesScreen(onBack = {}, onOpen = { _, _ -> }) }
+    fun licenses() = capture("settings/licenses") { OpenSourceLicensesScreen(onBack = {}, onOpen = { _, _ -> }) }
 
     @Test
-    fun walk() = capture("walk") { Walk(position = { it.points[it.points.size / 3] }) }
+    fun walk() = capture("walk/walk") { Walk(position = { it.points[it.points.size / 3] }) }
 
     @Test
-    fun walkOffRoute() = capture("walk_off_route") { Walk(position = { GeoPoint(52.5275, 13.372) }) }
+    fun walkOffRoute() = capture("walk/walk_off_route") { Walk(position = { GeoPoint(52.5275, 13.372) }) }
 
     @Test
-    fun walkWide() = capture("walk_wide") { Walk(position = { it.points[it.points.size / 3] }, wide = true) }
+    fun walkWide() = capture("walk/walk_wide") { Walk(position = { it.points[it.points.size / 3] }, wide = true) }
 
     /** The first walk of the Berlin fixture, from Invalidenstraße to the platforms of the main station. */
     @Composable
@@ -564,7 +564,7 @@ open class ScreenshotTest {
     }
 
     @Test
-    fun resultsWide() = capture("results_wide") {
+    fun resultsWide() = capture("results/results_wide") {
         ResultsScreen(
             wide = true,
             now = t0.minusSeconds(240),
