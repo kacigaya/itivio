@@ -22,9 +22,12 @@ Notes for the maintainer's development host and the Docker Android test device a
 
 ## Layout
 
-- `app/`: the only Gradle module (`:app`). Sources are in `app/src/main/kotlin/app/itivio/`, in the packages `domain`, `data`, and `ui`.
+- `app/`: the only Gradle module (`:app`). Sources are in `app/src/main/kotlin/app/itivio/`:
+  - `domain/`: models and repository interfaces.
+  - `data/`: one folder for each job, such as `transitous/`, `places/`, and `reminders/`.
+  - `ui/`: `ItivioRoot.kt` (navigation), `Routes.kt` (navigation keys), and one folder for each feature. `ui/common/` has the code that several features use. It must not import a feature folder.
 - `app/schemas/`: exported Room schemas.
-- `app/src/test/`: unit, Robolectric, and screenshot tests. Fixtures are in `resources/`, screenshot references in `screenshots/`.
+- `app/src/test/`: unit, Robolectric, and screenshot tests, in the same folders as the sources. Tests of several screens are in `ui/`, and shared fakes in `fixtures/`. JSON fixtures are in `resources/`. Screenshot references are in `screenshots/`, with one folder for each screen group. `capture("settings/about")` names the folder and the image.
 - `site/`: the download website. See "Website".
 - `docs/`: architecture, design, quality checks, feature notes, and `mockups/`.
 - `tools/`: Python scripts `readme-art.py`, `map-style.py`, and `boarding-positions.py`.
@@ -54,6 +57,17 @@ Notes for the maintainer's development host and the Docker Android test device a
 - The `settings` DataStore file has one instance, bound in `DataModule`. The journey options and the app settings share it.
 - The open place search (`SearchOverlay` in `LocationSearch.kt`) is drawn in the activity window, not with Material 3's `ExpandedFullScreenSearchBar`, which opens a dialog window on each expand. On a Pixel 7 Pro that window cost 15 to 20 ms in the first frame (measured 2026-11-23). While closed, the overlay stays composed but is not measured or placed. `CoveredBySearch` hides the screen under an open search from screen readers and keyboard focus. It does not cover the navigation rail on wide windows.
 
+## Do not move or rename
+
+Android and libraries store these class names on phones. Keep the package and the name:
+
+- The navigation keys in `ui/Routes.kt` (package `app.itivio.ui`) and the `License` enum in `ui/settings/`: saved instance state.
+- The `Shortcut` enum in `domain/`: saved instance state.
+- `DeparturesWidget`, `DeparturesWidgetReceiver`, `WidgetPinnedReceiver`, and `RefreshAction` in `ui/widget/`: placed widgets.
+- `DisruptionAlertWorker` in `data/alerts/`: queued WorkManager work.
+- `ReminderReceiver` and `ReminderBootReceiver` in `data/reminders/`, `MainActivity`, and `ItivioApp`: the manifest and pending alarms.
+- `PlacesDatabase` in `data/places/`: its full name is the folder name in `app/schemas/`.
+
 ## Rules
 
 - Do not log request URLs, coordinates, or journeys.
@@ -69,7 +83,7 @@ Notes for the maintainer's development host and the Docker Android test device a
 
 ## Testing
 
-- `.github/workflows/ci.yml` (workflow "CI") runs tests, lint, and the debug build on each push to `main` and on each pull request. Its `site` job runs `npm ci`, `npm test`, and `npm run build` in `site/`. A `workflow_dispatch` run also uploads debug APKs. It uses Ubuntu 24.04, JDK 21, Android platform `android-37.2`, and build-tools `36.0.0`. It runs all three checks above and uploads `itivio-debug-apks` for 14 days.
+- `.github/workflows/ci.yml` (workflow "CI") runs tests, lint, the debug build, and the unsigned release build with R8 on each push to `main` and on each pull request. Its `site` job runs `npm ci`, `npm test`, and `npm run build` in `site/`. It uses Ubuntu 24.04, JDK 21, Android platform `android-37.2`, and build-tools `36.0.0`. A `workflow_dispatch` run also uploads the debug and release APKs as `itivio-apks` for 14 days.
 - Unit tests use the JSON fixtures in `app/src/test/resources/transitous/`. Tests never call the live API.
 - IGN fixtures are in `app/src/test/resources/ign/`. Tests never call the live IGN API.
 - Screenshot tests compare against `app/src/test/screenshots/` by default. To update references, run `./gradlew :app:testDebugUnitTest --tests 'app.itivio.ui.*ScreenshotTest' -Proborazzi.test.record=true`, inspect the images, then run the normal checks. See `docs/quality.md`.
