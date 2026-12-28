@@ -64,6 +64,7 @@ class AboutScreenTest {
     @Test
     fun `the license rows open the in-app license screens`() {
         about()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("itivio license"))
         compose.onNodeWithText("itivio license").performClick()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Open-source licenses"))
         compose.onNodeWithText("Open-source licenses").performClick()

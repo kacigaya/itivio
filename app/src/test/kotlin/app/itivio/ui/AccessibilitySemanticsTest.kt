@@ -240,8 +240,9 @@ class AccessibilitySemanticsTest {
         fun headings() = compose.onAllNodes(isHeading()).fetchSemanticsNodes()
             .mapNotNull { node -> node.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text } }
         compose.onNode(hasContentDescription("Back") and hasClickAction()).assertIsDisplayed()
-        assertTrue(headings().containsAll(listOf("About", "Developer", "Credits")))
+        assertTrue(headings().containsAll(listOf("About", "Developer")))
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Open-source licenses"))
+        assertTrue("Credits" in headings())
         compose.onNode(hasText("Open-source licenses") and hasClickAction()).performClick()
         compose.onNode(hasContentDescription("Back") and hasClickAction()).assertIsDisplayed()
         assertTrue("Open-source licenses" in headings())
