@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -21,6 +19,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.itivio.R
+import app.itivio.ui.common.screenCard
 import app.kit.theme.Space
 import app.kit.ui.AboutDeveloperRow
 import app.kit.ui.AboutLinkRow
@@ -31,6 +30,9 @@ import app.kit.ui.LicensesScreen
 import app.kit.ui.SettingsGroup
 import app.kit.ui.SettingsRow
 import app.kit.ui.AboutScreen as KitAboutScreen
+import app.kit.ui.AboutWhatsNewButton
+import app.kit.ui.LicenseDetails
+import app.kit.ui.LicenseSearch
 
 @Composable
 fun AboutScreen(
@@ -50,12 +52,9 @@ fun AboutScreen(
         backIcon = painterResource(R.drawable.ic_arrow_back),
         backLabel = stringResource(R.string.back),
         onBack = onBack,
-        action = {
-            FilledTonalButton(onClick = { uriHandler.openUri(releaseUrl) }, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
-                Icon(open, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                Text(stringResource(R.string.about_whats_new), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
-            }
-        },
+        modifier = Modifier.screenCard(),
+        action = { AboutWhatsNewButton(stringResource(R.string.about_whats_new), open, { uriHandler.openUri(releaseUrl) }) },
+        appIcon = painterResource(R.drawable.ic_itivio),
     ) {
         item(key = "developer") {
             SettingsGroup(title = stringResource(R.string.about_developer)) {
@@ -151,17 +150,19 @@ fun AboutScreen(
 private class DataLink(val icon: Int, val title: Int, val body: Int, val url: Int)
 
 @Composable
-private fun Chevron(icon: Painter) = Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+internal fun Chevron(icon: Painter) = Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
 
 @Composable
 fun OpenSourceLicensesScreen(onBack: () -> Unit, onOpen: (title: String, license: License) -> Unit) {
     val groups = openSourceLicenses.map { (license, components) ->
         license to LicenseGroup(
             stringResource(license.title),
-            components.map { LicenseEntry(it.name, it.kind?.let { kind -> stringResource(kind) } ?: it.version) },
+            entries = components.map { LicenseEntry(it.name, it.kind?.let { kind -> stringResource(kind) } ?: it.version) },
+            summary = stringResource(license.summary),
         )
     }
     val count = openSourceComponents.size
+    val resources = LocalResources.current
     LicensesScreen(
         title = stringResource(R.string.about_licenses),
         groups = groups.map { it.second },
@@ -170,7 +171,18 @@ fun OpenSourceLicensesScreen(onBack: () -> Unit, onOpen: (title: String, license
         backIcon = painterResource(R.drawable.ic_arrow_back),
         backLabel = stringResource(R.string.back),
         onBack = onBack,
+        modifier = Modifier.screenCard(),
         subtitle = pluralStringResource(R.plurals.licenses_subtitle, count, count),
+        search = LicenseSearch(
+            label = stringResource(R.string.licenses_search),
+            icon = painterResource(R.drawable.ic_search),
+            clearLabel = stringResource(R.string.licenses_search_clear),
+            clearIcon = painterResource(R.drawable.ic_close),
+            results = { resources.getQuantityString(R.plurals.licenses_found, it, it, count) },
+            emptyTitle = stringResource(R.string.licenses_none),
+            emptyText = stringResource(R.string.licenses_none_hint),
+        ),
+        details = LicenseDetails(painterResource(R.drawable.ic_expand_more), stringResource(R.string.licenses_read)),
     )
 }
 
@@ -186,6 +198,7 @@ fun LicenseScreen(title: String, license: License, onBack: () -> Unit) {
         backIcon = painterResource(R.drawable.ic_arrow_back),
         backLabel = stringResource(R.string.back),
         onBack = onBack,
+        modifier = Modifier.screenCard(),
         subtitle = stringResource(license.title),
     )
 }

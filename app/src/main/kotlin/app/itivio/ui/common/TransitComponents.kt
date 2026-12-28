@@ -16,9 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -51,6 +48,8 @@ import app.itivio.domain.Leg
 import app.itivio.domain.Line
 import app.itivio.domain.StopTime
 import app.itivio.domain.TransitMode
+import app.kit.theme.readableOn
+import app.kit.ui.LoadingPane
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -86,19 +85,8 @@ fun markedStringResource(@StringRes id: Int, vararg args: String): AnnotatedStri
 fun lineColors(line: Line): Pair<Color, Color> {
     val scheme = MaterialTheme.colorScheme
     val container = line.color?.let(::Color) ?: return scheme.secondaryContainer to scheme.onSecondaryContainer
-    val content = readableLineText(container, line.textColor?.let(::Color))
+    val content = readableOn(container, line.textColor?.let(::Color))
     return container to content
-}
-
-/** Keep a feed's text color only when normal-sized text remains readable. */
-internal fun readableLineText(container: Color, provided: Color?): Color {
-    fun contrast(content: Color): Float {
-        val light = maxOf(container.luminance(), content.luminance())
-        val dark = minOf(container.luminance(), content.luminance())
-        return (light + 0.05f) / (dark + 0.05f)
-    }
-    if (provided != null && contrast(provided) >= 4.5f) return provided
-    return if (contrast(Color.Black) >= contrast(Color.White)) Color.Black else Color.White
 }
 
 @Composable
@@ -387,17 +375,8 @@ fun laterDeparturesText(later: List<Instant>, zone: ZoneId?, now: Instant): Stri
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun LoadingState(modifier: Modifier = Modifier) {
-    val label = stringResource(R.string.loading)
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier.fillMaxWidth().padding(32.dp).clearAndSetSemantics { contentDescription = label },
-    ) {
-        LoadingIndicator()
-    }
-}
+fun LoadingState(modifier: Modifier = Modifier) = LoadingPane(stringResource(R.string.loading), modifier)
 
 @Composable
 fun MessageState(

@@ -187,6 +187,23 @@
         <item quantity="one">%d open-source component</item>
         <item quantity="other">%d open-source components</item>
     </plurals>
+    <string name="licenses_search">Search components</string>
+    <string name="licenses_search_clear">Clear search</string>
+    <plurals name="licenses_found">
+        <item quantity="one">%1$d of %2$d components</item>
+        <item quantity="other">%1$d of %2$d components</item>
+    </plurals>
+    <string name="licenses_none">No component found</string>
+    <string name="licenses_none_hint">Try a shorter name.</string>
+    <string name="licenses_read">Read license</string>
+    <string name="license_apache_2_0_summary">You can use, change, and share it. Keep the copyright and license notices, and say what you changed.</string>
+    <string name="license_bsd_3_clause_summary">You can use, change, and share it. Keep the copyright and license notices. Do not use the names of the authors to promote your version.</string>
+    <string name="license_bsd_2_clause_summary">You can use, change, and share it. Keep the copyright and license notices.</string>
+    <string name="license_mit_summary">You can use, change, and share it. Keep the copyright and license notices.</string>
+    <string name="license_ofl_1_1_summary">You can use, change, and share the font with your app. Keep the same license, and do not sell the font alone.</string>
+    <string name="license_cc_by_4_0_summary">You can use, change, and share it. Credit the authors, link to the license, and say what you changed.</string>
+    <string name="license_etalab_2_0_summary">You can use, change, and share the data. Name its source and the date of its last update.</string>
+    <string name="license_gpl_3_0_summary">You can use, change, and share it. If you share it, keep the same license and offer the source code.</string>
     <string name="licenses_typeface">Typeface</string>
     <string name="licenses_icons">Icon set</string>
     <string name="licenses_map_style">Map style</string>

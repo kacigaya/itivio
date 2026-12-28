@@ -51,7 +51,6 @@ import app.itivio.domain.RoutingRepository
 import app.itivio.domain.StopWidgets
 import app.itivio.domain.widgetDepartures
 import app.itivio.ui.common.attempt
-import app.itivio.ui.common.readableLineText
 import app.itivio.ui.theme.DarkColors
 import app.itivio.ui.theme.LightColors
 import java.time.Instant
@@ -68,6 +67,7 @@ import org.koin.core.component.inject
 import androidx.glance.color.ColorProviders
 import androidx.glance.material3.ColorProviders
 import android.os.Build
+import app.kit.theme.readableOn
 
 private val STOP_ID = stringPreferencesKey("stop_id")
 private val STOP_NAME = stringPreferencesKey("stop_name")
@@ -211,7 +211,7 @@ private fun Message(text: String) {
 @Composable
 private fun DepartureRow(row: WidgetRow, time: String) {
     val colors = GlanceTheme.colors
-    val textColor = row.lineColor?.let { ColorProvider(readableLineText(Color(it), row.textColor?.let(::Color))) }
+    val textColor = row.lineColor?.let { ColorProvider(readableOn(Color(it), row.textColor?.let(::Color))) }
     Row(GlanceModifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(
             GlanceModifier.background(row.lineColor?.let { ColorProvider(Color(it)) } ?: colors.secondaryContainer)

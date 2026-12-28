@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The pin of ic_launcher_monochrome without the margin of a launcher icon, for the about page. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="54"
+    android:viewportHeight="54">
+    <group android:translateX="-27" android:translateY="-27">
+        <path
+            android:pathData="M54,63.25L47.625,76.375 M54,63.25L58.875,69.625L61.125,76.375"
+            android:strokeWidth="4.9"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M48,51.25L40.875,52.75L37.875,58.75 M60,51.25L67.125,52.375L70.5,47.875"
+            android:strokeWidth="4.1"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M53.377,63.667L44.024,49.665A12,12 0,1 1,63.976 49.665L54.623,63.667A0.75,0.75 0,0 1,53.377 63.667Z M49.8,43a4.2,4.2 0,1 0,8.4 0a4.2,4.2 0,1 0,-8.4 0z" />
+    </group>
+</vector>

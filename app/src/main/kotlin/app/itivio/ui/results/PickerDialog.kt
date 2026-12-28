@@ -30,10 +30,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import app.itivio.ui.common.BackGestureEasing
 import app.itivio.ui.common.BackMillis
 import app.itivio.ui.common.CardExitEasing
 import app.itivio.ui.common.PreviewDrop
+import app.kit.theme.KitEasing
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 
@@ -84,7 +84,7 @@ internal fun PickerDialog(
             try {
                 gesture.collect {
                     release = it.progress
-                    drop.snapTo(PreviewDrop * BackGestureEasing.transform(it.progress))
+                    drop.snapTo(PreviewDrop * KitEasing.BackGesture.transform(it.progress))
                 }
                 drop.animateTo(1f, tween(((1f - release) * BackMillis).toInt(), easing = CardExitEasing))
                 onDismiss()

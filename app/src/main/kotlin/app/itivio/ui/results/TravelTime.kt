@@ -37,9 +37,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.itivio.R
-import app.itivio.ui.common.Choice
-import app.itivio.ui.common.ChoiceButtons
 import app.itivio.ui.common.formatTime
+import app.kit.ui.Choice
+import app.kit.ui.ChoiceButtons
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate

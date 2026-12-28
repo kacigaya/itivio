@@ -183,6 +183,24 @@
         <item quantity="many">%d composants open source</item>
         <item quantity="other">%d composants open source</item>
     </plurals>
+    <string name="licenses_search">Rechercher un composant</string>
+    <string name="licenses_search_clear">Effacer la recherche</string>
+    <plurals name="licenses_found">
+        <item quantity="one">%1$d composant sur %2$d</item>
+        <item quantity="many">%1$d composants sur %2$d</item>
+        <item quantity="other">%1$d composants sur %2$d</item>
+    </plurals>
+    <string name="licenses_none">Aucun composant trouvé</string>
+    <string name="licenses_none_hint">Essayez un nom plus court.</string>
+    <string name="licenses_read">Lire la licence</string>
+    <string name="license_apache_2_0_summary">Vous pouvez l’utiliser, le modifier et le partager. Conservez les mentions de copyright et de licence, et indiquez vos modifications.</string>
+    <string name="license_bsd_3_clause_summary">Vous pouvez l’utiliser, le modifier et le partager. Conservez les mentions de copyright et de licence. N’utilisez pas le nom des auteurs pour promouvoir votre version.</string>
+    <string name="license_bsd_2_clause_summary">Vous pouvez l’utiliser, le modifier et le partager. Conservez les mentions de copyright et de licence.</string>
+    <string name="license_mit_summary">Vous pouvez l’utiliser, le modifier et le partager. Conservez les mentions de copyright et de licence.</string>
+    <string name="license_ofl_1_1_summary">Vous pouvez utiliser, modifier et partager la police avec votre application. Conservez la même licence et ne vendez pas la police seule.</string>
+    <string name="license_cc_by_4_0_summary">Vous pouvez l’utiliser, le modifier et le partager. Citez les auteurs, ajoutez un lien vers la licence et indiquez vos modifications.</string>
+    <string name="license_etalab_2_0_summary">Vous pouvez utiliser, modifier et partager les données. Indiquez leur source et la date de leur dernière mise à jour.</string>
+    <string name="license_gpl_3_0_summary">Vous pouvez l’utiliser, le modifier et le partager. Si vous le partagez, conservez la même licence et proposez le code source.</string>
     <string name="licenses_typeface">Police de caractères</string>
     <string name="licenses_icons">Jeu d’icônes</string>
     <string name="licenses_map_style">Style de carte</string>

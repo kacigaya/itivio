@@ -5,11 +5,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import app.itivio.ui.settings.AboutScreen
 import app.itivio.ui.settings.License
 import app.itivio.ui.settings.OpenSourceLicensesScreen
@@ -62,6 +64,7 @@ class AboutScreenTest {
     @Test
     fun `the license rows open the in-app license screens`() {
         about()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("itivio license"))
         compose.onNodeWithText("itivio license").performClick()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Open-source licenses"))
         compose.onNodeWithText("Open-source licenses").performClick()
@@ -89,8 +92,9 @@ class AboutScreenTest {
                 OpenSourceLicensesScreen(onBack = {}, onOpen = { title, license -> licenses += title to license })
             }
         }
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("SLF4J"))
+        compose.onNode(hasSetTextAction()).performTextInput("slf")
         compose.onNodeWithText("SLF4J").performClick()
+        compose.onNodeWithText("Read license").performClick()
         compose.runOnIdle { assertEquals(listOf("SLF4J" to License.Mit), licenses) }
     }
 }
