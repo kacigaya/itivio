@@ -1,31 +1,43 @@
 package app.itivio.ui.stop
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconToggleButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.itivio.R
 import app.itivio.domain.Departure
+import app.itivio.domain.Line
+import app.itivio.ui.common.AlertBanner
 import app.itivio.ui.common.FailureState
+import app.itivio.ui.common.LineBadge
 import app.itivio.ui.common.LoadState
 import app.itivio.ui.common.MapPanel
 import app.itivio.ui.common.MessageState
@@ -34,18 +46,6 @@ import app.itivio.ui.common.clockMinutesUntil
 import app.itivio.ui.nearby.DeparturesCard
 import app.itivio.ui.nearby.DeparturesCardSkeleton
 import java.time.Instant
-import app.itivio.ui.itinerary.AlertBanner
-import app.itivio.ui.common.LineBadge
-import app.itivio.domain.Line
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.material3.FilterChip
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.layout.Box
 
 val StopPeekHeight = 360.dp
 
