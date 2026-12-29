@@ -5,6 +5,8 @@ All 0.x versions are pre-releases. Entries below follow the Git tags. See the
 
 ## Unreleased
 
+## 1.1.0
+
 - Find a component or a license by name on the open-source licenses page. A tap on a component now says what its license allows, with a "Read license" button for the full text.
 - Settings, About, and the license pages share one look: a large title that moves into the top bar, connected rows, and switches with a check or a cross.
 - See the layers of the app at a glance: cards are lighter than the sheet below them, and what floats over the map has a shadow, in light and dark themes.
@@ -13,6 +15,13 @@ All 0.x versions are pre-releases. Entries below follow the Git tags. See the
 - When you walk, a sign on the map names the street at the next turn, and the next instruction waits behind the current one.
 - Two or more alerts for the same lines show as a deck of cards on home.
 - The Delete button is easier to tell from Cancel when you delete all app data.
+- About lists the open-source components in the app, with their licenses.
+- Get a new route after a missed turn. The walk no longer freezes when you leave the route.
+- Show a cancelled departure as cancelled in nearby departures, without a live countdown.
+- Keep nearby departures and shortcut times when the location fix is lost.
+- Remove departures that have already left from the widget when a refresh fails.
+- Prevent a crash when a departure reminder cannot be saved.
+- Go back to the previous screen with one back action after a search closes.
 
 ## 1.0.1
 
