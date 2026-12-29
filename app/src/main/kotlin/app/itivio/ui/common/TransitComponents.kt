@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -243,10 +244,17 @@ fun LegChain(journey: Journey, modifier: Modifier = Modifier) {
 /**
  * A departure or arrival time. Live times use the tertiary role with a live icon; a delayed time
  * also shows the scheduled time struck through. Scheduled-only times stay neutral, so riders can
- * tell timetable data from real-time data.
+ * tell timetable data from real-time data. A [color] replaces these roles on a container where they
+ * have too little contrast; the live icon stays.
  */
 @Composable
-fun TimeText(time: StopTime, zone: ZoneId?, modifier: Modifier = Modifier, emphasized: Boolean = false) {
+fun TimeText(
+    time: StopTime,
+    zone: ZoneId?,
+    modifier: Modifier = Modifier,
+    emphasized: Boolean = false,
+    color: Color = Color.Unspecified,
+) {
     val style = if (emphasized) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium
     val best = formatTime(time.best, zone)
     val scheduled = formatTime(time.scheduled, zone)
@@ -271,7 +279,7 @@ fun TimeText(time: StopTime, zone: ZoneId?, modifier: Modifier = Modifier, empha
                 scheduled,
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Light,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = color.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant },
                 textDecoration = TextDecoration.LineThrough,
             )
         }
@@ -279,7 +287,7 @@ fun TimeText(time: StopTime, zone: ZoneId?, modifier: Modifier = Modifier, empha
             Icon(
                 painterResource(R.drawable.ic_sensors),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.tertiary,
+                tint = color.takeOrElse { MaterialTheme.colorScheme.tertiary },
                 modifier = Modifier.size(14.dp),
             )
         }
@@ -287,7 +295,7 @@ fun TimeText(time: StopTime, zone: ZoneId?, modifier: Modifier = Modifier, empha
             best,
             style = style,
             fontWeight = if (emphasized) FontWeight.ExtraBold else FontWeight.SemiBold,
-            color = if (time.isRealtime) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface,
+            color = color.takeOrElse { if (time.isRealtime) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface },
         )
     }
 }

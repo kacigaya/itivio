@@ -118,6 +118,17 @@ class WalkRouteTest {
     }
 
     @Test
+    fun `between gives the part up to the next turn`() {
+        val route = WalkRoute.of(emptyList(), listOf(at(0.0, 0.0), at(0.0, 100.0), at(100.0, 100.0)))
+        assertEquals(listOf(at(0.0, 0.0), at(0.0, 100.0), at(100.0, 100.0)), route.between(-5.0, 500.0))
+        val leg = route.between(40.0, 100.0)
+        assertEquals(2, leg.size)
+        assertEquals(40.0, WalkRoute.distance(at(0.0, 0.0), leg.first()), 0.5)
+        assertEquals(0.0, WalkRoute.distance(at(0.0, 100.0), leg.last()), 0.5)
+        assertEquals(2, route.between(150.0, 100.0).size)
+    }
+
+    @Test
     fun `a route shorter than the start radius reaches the arrival`() {
         val route = WalkRoute.of(emptyList(), listOf(at(0.0, 0.0), at(10.0, 0.0)))
         assertEquals(listOf(Maneuver.DEPART, Maneuver.ARRIVE), route.maneuvers())

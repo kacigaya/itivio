@@ -266,6 +266,10 @@ internal fun ItivioRoot(
         is WalkRoute -> (walk?.leg ?: plannedWalkLeg)?.let { Journey("${top.journeyId}-walk-${top.legIndex}", listOf(it), it.start, it.end, 0) }
         else -> null
     }
+    val picked = mapJourney?.id
+    val alternatives = remember(top, state.results, picked) {
+        if (top == ResultsRoute) state.routes.filter { route -> route.none { it.id == picked } }.map { it.first() } else emptyList()
+    }
     val peek = when (top) {
         ResultsRoute -> ResultsPeekHeight
         is ItineraryRoute -> ItineraryPeekHeight
@@ -300,6 +304,8 @@ internal fun ItivioRoot(
             locationState = locationState,
             journey = mapJourney,
             results = top == ResultsRoute,
+            alternatives = alternatives,
+            finishedLegs = if (top is ItineraryRoute) mapJourney?.currentLegIndex(now) ?: 0 else 0,
             destination = destinationPoint,
             stops = stops,
             insets = panelInsets(wide, peek, headerHeight.value, navigation = if (topLevel && wide) navigationSize else 0.dp),

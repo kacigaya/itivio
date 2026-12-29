@@ -134,7 +134,7 @@ internal fun DeparturesCard(
 ) {
     val lines = remember(departures) { departures.byLine() }
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surfaceBright,
         shape = MaterialTheme.shapes.largeIncreased,
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -153,7 +153,7 @@ internal fun DeparturesCard(
 internal fun DeparturesCardSkeleton(rows: Int, header: Boolean, modifier: Modifier = Modifier) {
     val type = MaterialTheme.typography
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surfaceBright,
         shape = MaterialTheme.shapes.largeIncreased,
         modifier = modifier.fillMaxWidth(),
     ) {

@@ -343,6 +343,18 @@
     <string name="reminder_needs_permission">Android n’affiche aucun rappel sans l’autorisation de notification. Activez-la dans les réglages.</string>
     <string name="itinerary_arrive_in">Arrivée dans %1$s</string>
     <string name="itinerary_current_step">Étape en cours</string>
+    <plurals name="itinerary_finished_steps">
+        <item quantity="one">%d étape terminée</item>
+        <item quantity="many">%d étapes terminées</item>
+        <item quantity="other">%d étapes terminées</item>
+    </plurals>
+    <!-- %1$s is a mode, with its line when it has one. %2$s is a stop or a place. -->
+    <string name="itinerary_step_to">%1$s vers %2$s</string>
+    <string name="itinerary_board_at">Montez à %1$s</string>
+    <string name="itinerary_change_at">Changez à %1$s</string>
+    <string name="itinerary_get_off_at">Descendez à %1$s</string>
+    <string name="itinerary_show_step">Afficher cette étape</string>
+    <string name="itinerary_hide_step">Masquer cette étape</string>
 
     <!-- Walking view -->
     <string name="walk_open">Itinéraire à pied</string>

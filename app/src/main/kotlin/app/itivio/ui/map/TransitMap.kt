@@ -36,12 +36,14 @@ import app.itivio.domain.BoundingBox as StopBox
 import app.itivio.domain.GeoPoint
 import app.itivio.domain.Journey
 import app.itivio.domain.Line
+import app.itivio.domain.Maneuver
 import app.itivio.domain.TransitMode
 import app.itivio.domain.WalkFix
 import app.itivio.domain.WalkProgress
 import app.itivio.domain.WalkRoute
 import app.itivio.ui.common.lineColors
 import app.itivio.ui.theme.LocalDarkTheme
+import app.itivio.ui.walk.icon
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -114,6 +116,8 @@ private const val NAVIGATION_PITCH = 50.0
 /** Walking view: the share of the free map height that sits above the position, under the header. */
 private const val NAVIGATION_LOOK_AHEAD = 0.3f
 
+private const val SIGN_MIN_METERS = 12.0
+
 private val NavigationCameraMove = CameraAnimation.Ease(CameraAnimation.Ease.Standard) { easing = CubicBezier.Linear }
 
 /**
@@ -129,7 +133,8 @@ private val NavigationCameraMove = CameraAnimation.Ease(CameraAnimation.Ease.Sta
  * walked is muted, and the position is an arrow. While the camera follows, the map is tilted and
  * turns with the walker, unless [northUp] is set. The position then sits low on the screen, so the
  * walker sees the way ahead. Each change of [overviewRequest] shows the whole journey. [onBearing]
- * gets the bearing of the camera, for the compass.
+ * gets the bearing of the camera, for the compass. [alternatives] are the routes that the rider did
+ * not pick, as thin lines. The first [finishedLegs] legs of [journey] are thin and grey.
  */
 @Composable
 internal fun TransitMap(
@@ -148,6 +153,8 @@ internal fun TransitMap(
     northUp: Boolean = false,
     overviewRequest: Int = 0,
     results: Boolean = false,
+    alternatives: List<Journey> = emptyList(),
+    finishedLegs: Int = 0,
     onBearing: (Double) -> Unit = {},
     onStop: (MapStop) -> Unit = {},
     onFollowStopped: () -> Unit = {},
@@ -174,8 +181,21 @@ internal fun TransitMap(
         derivedStateOf { fix?.point?.let { Position(longitude = it.longitude, latitude = it.latitude) } }
     }
     val puck = navigationPuck(fill = scheme.primary, border = scheme.surface, arrow = scheme.onPrimary)
+    val along = walkProgress?.alongMeters ?: 0.0
+    val turn = walk?.let { route ->
+        val next = route.nextInstructionIndex(along)
+        route.instructions.getOrNull(if (route.instructions.getOrNull(next)?.maneuver == Maneuver.DEPART) next + 1 else next)
+    }
+    val destinationName = journey?.legs?.lastOrNull()?.to?.name?.ifBlank { null }
+    val sign = turn?.let {
+        turnSign(
+            it.maneuver.icon(), if (it.maneuver == Maneuver.ARRIVE) destinationName else it.streetName,
+            fill = scheme.primary, content = scheme.onPrimary, border = scheme.surface,
+        )
+    }
     val mapState = rememberMapState(baseStyle = BaseStyle.Uri(style), initialCameraPosition = InitialCamera) {
         // Layers declared here render above the base style and follow recomposition.
+        if (alternatives.isNotEmpty()) AlternativeLayer(alternatives, scheme.outline)
         StopsLayer("area-stops", areaStops, fill = scheme.surface, stroke = scheme.outline, minZoom = MAP_STOPS_MIN_ZOOM - 0.5) { currentOnStop(it) }
         StopPinsLayer("stops", pins, casing = scheme.surface) { currentOnStop(it) }
         LocationIndicatorLayer(
@@ -189,13 +209,16 @@ internal fun TransitMap(
             visible = walk == null,
         )
         if (walk != null) {
-            WalkLayers(walk, walkedMeters.toDouble(), ahead = scheme.primary, walked = scheme.outline, casing = scheme.surface)
+            WalkLayers(walk, walkedMeters.toDouble(), turn?.startMeters ?: walk.lengthMeters, ahead = scheme.primary, walked = scheme.outline, casing = scheme.surface)
         } else if (journey != null) {
             // A walk drawn alone, as in the walking view, is the route to follow: it gets the accent.
             val walk = if (journey.isStreetOnly) scheme.primary else scheme.onSurfaceVariant
-            JourneyLayers(journey, accent = scheme.primary, casing = scheme.surface, walk = walk)
+            JourneyLayers(journey, accent = scheme.primary, casing = scheme.surface, walk = walk, past = scheme.outline, finished = finishedLegs)
         }
         EndpointLayer(journey, destination, fill = scheme.primary, stroke = scheme.surface)
+        if (walk != null && turn != null && sign != null && turn.startMeters - along > SIGN_MIN_METERS) {
+            SignLayer(walk.pointAt(turn.startMeters), sign)
+        }
         if (walk != null) PuckLayer(puckPosition, puckRotation, puck)
     }
     // While the camera follows the walker, a larger top inset puts the position low on the screen.
