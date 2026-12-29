@@ -25,6 +25,8 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -55,6 +57,7 @@ import app.itivio.ui.common.LoadState
 import app.itivio.ui.common.UserLocation
 import app.itivio.ui.disruptions.DisruptionGroups
 import app.itivio.ui.disruptions.DisruptionsScreen
+import app.itivio.ui.disruptions.disruptions
 import app.itivio.ui.explore.ExploreScreen
 import app.itivio.ui.itinerary.ItineraryScreen
 import app.itivio.ui.nearby.NearbyViewModel
@@ -259,7 +262,8 @@ open class ScreenshotTest {
         prepare = {
             compose.onNode(
                 SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex) and
-                    SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange),
+                    SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and
+                    hasAnyDescendant(hasText("Alexanderplatz", substring = true)),
             ).performSemanticsAction(SemanticsActions.ScrollToIndex) { it(2) }
             compose.mainClock.advanceTimeBy(2_000)
         },
@@ -500,6 +504,18 @@ open class ScreenshotTest {
         ).stopTimes.map { it.toDomain() }
         val saved = disruptionsOf(departures.filter { it.line.name != "57" })
         return DisruptionGroups(saved, disruptionsOf(departures, shown = saved.map { it.alert }.toSet()))
+    }
+
+    @Test
+    fun disruptionDeck() = capture("disruptions/disruption_deck") {
+        val bus = listOf(app.itivio.domain.AffectedLine(Line("69"), TransitMode.BUS))
+        fun alert(header: String) = app.itivio.domain.Disruption(
+            Alert(header, "", effect = app.itivio.domain.AlertEffect.DETOUR), listOf("Bastille"), bus,
+        )
+        val headers = listOf("Rue de Rivoli is closed", "The stop at Saint-Paul moves", "Fewer buses on Sunday")
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) {
+            disruptions(LoadState.Ready(DisruptionGroups(saved = headers.map(::alert), nearby = headers.take(2).map(::alert))), t0, {}, compact = true)
+        }
     }
 
     @Test

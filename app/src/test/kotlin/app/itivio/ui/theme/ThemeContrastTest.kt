@@ -48,6 +48,5 @@ class ThemeContrastTest {
         "live on a card" to (tertiary to surfaceBright),
         "error on a card" to (error to surfaceBright),
         "body on the sheet" to (onSurfaceVariant to surfaceContainer),
-        "live on the next step" to (tertiary to secondaryContainer),
     )
 }

@@ -24,7 +24,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -117,7 +119,8 @@ internal fun StepCard(
         Column(Modifier.animateContentSize(motion.defaultSpatialSpec()).padding(top = tuck.coerceAtLeast(0.dp))) {
             when (state) {
                 StepState.DONE -> FinishedRow(leg, open, onToggle)
-                StepState.NEXT, StepState.LATER -> AheadRow(leg, previous, transfer, open, onToggle)
+                StepState.NEXT, StepState.LATER ->
+                    AheadRow(leg, previous, transfer, open, accent = if (next) scheme.onSecondaryContainer else Color.Unspecified, onToggle)
                 StepState.PLANNED, StepState.CURRENT -> Unit
             }
             if (full) content()
@@ -148,7 +151,7 @@ private fun FinishedRow(leg: Leg, open: Boolean, onToggle: () -> Unit) {
 }
 
 @Composable
-private fun AheadRow(leg: Leg, previous: Leg?, transfer: Boolean, open: Boolean, onToggle: () -> Unit) {
+private fun AheadRow(leg: Leg, previous: Leg?, transfer: Boolean, open: Boolean, accent: Color, onToggle: () -> Unit) {
     val alerts = (leg as? Leg.Transit)?.alerts.orEmpty()
     val text = when (leg) {
         is Leg.Transit -> leg.headsign?.let { markedStringResource(R.string.itinerary_towards, it) } ?: AnnotatedString(leg.to.name)
@@ -165,6 +168,7 @@ private fun AheadRow(leg: Leg, previous: Leg?, transfer: Boolean, open: Boolean,
         title = aheadTitle(leg, previous, transfer),
         text = text,
         alerts = alerts.size,
+        accent = accent,
         time = leg.start, zone = leg.from.zone, open = open, onToggle = onToggle,
     )
 }
@@ -191,6 +195,7 @@ private fun StepRow(
     title: String? = null,
     leg: Leg.Transit? = null,
     alerts: Int = 0,
+    accent: Color = Color.Unspecified,
 ) {
     val turn by animateFloatAsState(if (open) 180f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "step chevron")
     Row(
@@ -216,7 +221,7 @@ private fun StepRow(
                         name = {
                             Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Light, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         },
-                        time = { TimeText(time, zone, emphasized = true) },
+                        time = { TimeText(time, zone, emphasized = true, color = accent) },
                     )
                 }
             }
@@ -226,7 +231,7 @@ private fun StepRow(
             Icon(
                 painterResource(R.drawable.ic_warning),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
+                tint = accent.takeOrElse { MaterialTheme.colorScheme.error },
                 modifier = Modifier.size(20.dp).clearAndSetSemantics { contentDescription = description },
             )
         }
