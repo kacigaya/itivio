@@ -8,6 +8,10 @@ import android.content.Intent
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -104,17 +108,13 @@ class DeparturesWidget : GlanceAppWidget(), KoinComponent {
     private val repository: RoutingRepository by inject()
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val loaded = getAppWidgetState(context, PreferencesGlanceStateDefinition, id)[LAST_REQUEST]
-        load(context, id)
+        val first = load(context, id)
         val time = DateFormat.getTimeFormat(context)
         provideContent {
-            val state = currentState<Preferences>()
-            val request = state[LAST_REQUEST]
+            var state by remember { mutableStateOf(first) }
+            val request = currentState(LAST_REQUEST)
             LaunchedEffect(request) {
-                if (request != loaded) {
-                    load(context, id)
-                    update(context, id)
-                }
+                if (request != first[LAST_REQUEST]) state = load(context, id)
             }
             DeparturesWidgetContent(
                 name = state[STOP_NAME],
@@ -125,17 +125,23 @@ class DeparturesWidget : GlanceAppWidget(), KoinComponent {
         }
     }
 
-    /** Stores the next departures. A failed request keeps the last answer, with the time it arrived. */
-    private suspend fun load(context: Context, id: GlanceId) {
-        val stopId = getAppWidgetState(context, PreferencesGlanceStateDefinition, id)[STOP_ID] ?: return
+    /**
+     * Stores the next departures and returns the new state. A failed request keeps the last answer,
+     * with the time it arrived.
+     */
+    private suspend fun load(context: Context, id: GlanceId): Preferences {
+        val state = getAppWidgetState(context, PreferencesGlanceStateDefinition, id)
+        val stopId = state[STOP_ID] ?: return state
         // A slow answer must not hold the update, which Android ends after a few seconds.
         val departures = withTimeoutOrNull(FETCH_TIMEOUT_MILLIS) {
             attempt { repository.stopDepartures(stopId, DEPARTURES_SCAN) }.getOrNull()
-        } ?: return
+        } ?: return state
         val at = Instant.now()
-        updateAppWidgetState(context, id) { preferences ->
-            preferences[LAST_ROWS] = json.encodeToString(widgetDepartures(departures, at).map(Departure::toWidgetRow))
-            preferences[LAST_UPDATED] = at.toEpochMilli()
+        return updateAppWidgetState(context, PreferencesGlanceStateDefinition, id) { preferences ->
+            preferences.toMutablePreferences().apply {
+                this[LAST_ROWS] = json.encodeToString(widgetDepartures(departures, at).map(Departure::toWidgetRow))
+                this[LAST_UPDATED] = at.toEpochMilli()
+            }
         }
     }
 
