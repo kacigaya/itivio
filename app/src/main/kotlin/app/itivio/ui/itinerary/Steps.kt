@@ -31,8 +31,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
@@ -180,7 +178,7 @@ private fun aheadTitle(leg: Leg, previous: Leg?, transfer: Boolean): String? {
     }
     val place = stringResource(if (transfer) R.string.itinerary_change_at else R.string.itinerary_board_at, leg.from.name)
     val wait = previous?.let { Duration.between(it.end.best, leg.start.best) }?.takeIf { it.toMinutes() >= 1 }
-    return listOfNotNull(place, wait?.let { formatDuration(it) }).joinToString(" · ")
+    return listOfNotNull(place, wait?.let { formatDuration(it).replace(' ', '\u00A0') }).joinToString(" · ")
 }
 
 @Composable
@@ -198,9 +196,11 @@ private fun StepRow(
     accent: Color = Color.Unspecified,
 ) {
     val turn by animateFloatAsState(if (open) 180f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "step chevron")
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    val chevron: @Composable () -> Unit = {
+        Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, modifier = Modifier.graphicsLayer { rotationZ = turn })
+    }
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         modifier = modifier
             .fillMaxWidth()
             .clickable(
@@ -211,30 +211,33 @@ private fun StepRow(
             .heightIn(min = 48.dp)
             .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            title?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold) }
+        if (title != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                icon?.let { Icon(painterResource(it), contentDescription = null, modifier = Modifier.size(20.dp)) }
-                leg?.let { LineBadge(it.line, it.mode) }
-                Box(Modifier.weight(1f)) {
-                    NameAndTime(
-                        name = {
-                            Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Light, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        },
-                        time = { TimeText(time, zone, emphasized = true, color = accent) },
+                Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                if (alerts > 0) {
+                    val description = pluralStringResource(R.plurals.disruption_count, alerts, alerts)
+                    Icon(
+                        painterResource(R.drawable.ic_warning),
+                        contentDescription = description,
+                        tint = accent.takeOrElse { MaterialTheme.colorScheme.error },
+                        modifier = Modifier.size(20.dp),
                     )
                 }
+                chevron()
             }
         }
-        if (alerts > 0) {
-            val description = pluralStringResource(R.plurals.disruption_count, alerts, alerts)
-            Icon(
-                painterResource(R.drawable.ic_warning),
-                contentDescription = null,
-                tint = accent.takeOrElse { MaterialTheme.colorScheme.error },
-                modifier = Modifier.size(20.dp).clearAndSetSemantics { contentDescription = description },
-            )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            icon?.let { Icon(painterResource(it), contentDescription = null, modifier = Modifier.size(20.dp)) }
+            leg?.let { LineBadge(it.line, it.mode) }
+            Box(Modifier.weight(1f)) {
+                NameAndTime(
+                    name = {
+                        Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Light, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    },
+                    time = { TimeText(time, zone, emphasized = true, color = accent) },
+                )
+            }
+            if (title == null) chevron()
         }
-        Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, modifier = Modifier.graphicsLayer { rotationZ = turn })
     }
 }

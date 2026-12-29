@@ -77,7 +77,7 @@ class ItineraryStepsTest {
         compose.onNodeWithText("Walk to Bastille").assertExists()
         compose.onNodeWithText("Get off at Assemblée nationale").assertExists()
         compose.onAllNodesWithText("2 min").assertCountEquals(0)
-        compose.onNodeWithText("Change at Concorde · 3 min").performScrollTo().performClick()
+        compose.onNodeWithText("Change at Concorde · 3\u00A0min").performScrollTo().performClick()
         compose.onNodeWithText("2 min").assertExists()
     }
 
@@ -93,7 +93,7 @@ class ItineraryStepsTest {
     @Test
     fun `a cancelled line ahead does not hide in a strip`() {
         show(minute = 10, cancelled = true)
-        compose.onNodeWithText("Change at Concorde · 3 min").assertDoesNotExist()
+        compose.onNodeWithText("Change at Concorde · 3\u00A0min").assertDoesNotExist()
         compose.onNodeWithText("Cancelled").assertExists()
     }
 }

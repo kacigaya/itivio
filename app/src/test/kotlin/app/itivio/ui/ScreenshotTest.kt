@@ -513,8 +513,10 @@ open class ScreenshotTest {
             Alert(header, "", effect = app.itivio.domain.AlertEffect.DETOUR), listOf("Bastille"), bus,
         )
         val headers = listOf("Rue de Rivoli is closed", "The stop at Saint-Paul moves", "Fewer buses on Sunday")
-        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) {
-            disruptions(LoadState.Ready(DisruptionGroups(saved = headers.map(::alert), nearby = headers.take(2).map(::alert))), t0, {}, compact = true)
+        androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+            androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize()) {
+                disruptions(LoadState.Ready(DisruptionGroups(saved = headers.map(::alert), nearby = headers.take(2).map(::alert))), t0, {}, compact = true)
+            }
         }
     }
 
