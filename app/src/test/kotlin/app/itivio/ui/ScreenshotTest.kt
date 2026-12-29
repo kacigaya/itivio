@@ -25,6 +25,8 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -55,6 +57,7 @@ import app.itivio.ui.common.LoadState
 import app.itivio.ui.common.UserLocation
 import app.itivio.ui.disruptions.DisruptionGroups
 import app.itivio.ui.disruptions.DisruptionsScreen
+import app.itivio.ui.disruptions.disruptions
 import app.itivio.ui.explore.ExploreScreen
 import app.itivio.ui.itinerary.ItineraryScreen
 import app.itivio.ui.nearby.NearbyViewModel
@@ -254,6 +257,29 @@ open class ScreenshotTest {
     }
 
     @Test
+    fun homeScrolled() = capture(
+        "home/home_scrolled",
+        prepare = {
+            compose.onNode(
+                SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex) and
+                    SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and
+                    hasAnyDescendant(hasText("Alexanderplatz", substring = true)),
+            ).performSemanticsAction(SemanticsActions.ScrollToIndex) { it(2) }
+            compose.mainClock.advanceTimeBy(2_000)
+        },
+    ) {
+        ExploreScreen(
+            wide = false, locationGranted = true, now = t0,
+            nearby = LoadState.Ready((1..3).flatMap { round -> sampleDepartures.map { it.renamed("${it.name} $round") } }),
+            disruptions = LoadState.Ready(DisruptionGroups()),
+            onRequestLocation = {}, onRecenter = {}, onRetryNearby = {}, onDestination = {}, onStop = {}, onSettings = {},
+        )
+    }
+
+    private fun StopDepartures.renamed(name: String) =
+        copy(name = name, departures = departures.map { it.copy(stop = it.stop.copy(name = name)) })
+
+    @Test
     fun nearbyLoading() = capture("home/nearby_loading") {
         ExploreScreen(
             wide = false, locationGranted = true, nearby = LoadState.Loading, now = t0,
@@ -359,20 +385,28 @@ open class ScreenshotTest {
     @Test
     fun itinerary() = capture("itinerary/itinerary") { Itinerary(wide = false) }
 
-    // The pane shows the steps below the sheet fold: the line times and the later legs.
+    // The pane shows the steps below the sheet fold: the walk in progress and the strips of the later legs.
     @Test
     fun itineraryWide() = capture("itinerary/itinerary_wide") { Itinerary(wide = true) }
 
+    @Test
+    fun itineraryPlanned() = capture("itinerary/itinerary_planned") { Itinerary(wide = true, now = t0.minusSeconds(60)) }
+
+    @Test
+    fun itineraryRiding() = capture("itinerary/itinerary_riding") { Itinerary(wide = true, now = t0.plusSeconds(600)) }
+
+    @Test
+    fun itineraryHistory() = capture("itinerary/itinerary_history") { Itinerary(wide = true, now = t0.plusSeconds(1_200)) }
+
     @Composable
-    private fun Itinerary(wide: Boolean) {
+    private fun Itinerary(wide: Boolean, now: Instant = t0.plusSeconds(120)) {
         val line = Line("U2", color = 0xFFDA421E.toInt(), textColor = 0xFFFFFFFF.toInt())
         fun u2(min: Long, liveDelay: Long?, trip: String) =
             Departure(stop("S+U Alexanderplatz", "2"), line, TransitMode.SUBWAY, "Ruhleben", at(min, liveDelay), false, trip)
         ItineraryScreen(
             wide = wide,
             journey = sampleJourneys.first(),
-            // Two minutes after the departure: the walk is the step in progress.
-            now = t0.plusSeconds(120),
+            now = now,
             lineTimes = mapOf(1 to listOf(u2(6, 2, "t1"), u2(11, null, "t4"), u2(16, null, "t5")), 3 to emptyList()),
             onBack = {},
             onWalk = {},
@@ -470,6 +504,20 @@ open class ScreenshotTest {
         ).stopTimes.map { it.toDomain() }
         val saved = disruptionsOf(departures.filter { it.line.name != "57" })
         return DisruptionGroups(saved, disruptionsOf(departures, shown = saved.map { it.alert }.toSet()))
+    }
+
+    @Test
+    fun disruptionDeck() = capture("disruptions/disruption_deck") {
+        val bus = listOf(app.itivio.domain.AffectedLine(Line("69"), TransitMode.BUS))
+        fun alert(header: String) = app.itivio.domain.Disruption(
+            Alert(header, "", effect = app.itivio.domain.AlertEffect.DETOUR), listOf("Bastille"), bus,
+        )
+        val headers = listOf("Rue de Rivoli is closed", "The stop at Saint-Paul moves", "Fewer buses on Sunday")
+        androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+            androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize()) {
+                disruptions(LoadState.Ready(DisruptionGroups(saved = headers.map(::alert), nearby = headers.take(2).map(::alert))), t0, {}, compact = true)
+            }
+        }
     }
 
     @Test

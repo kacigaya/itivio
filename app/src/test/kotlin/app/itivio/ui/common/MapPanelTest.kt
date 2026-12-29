@@ -51,7 +51,7 @@ class MapPanelTest {
             val localView = LocalView.current
             val inset = with(LocalDensity.current) { insetDp.dp.roundToPx() }
             ItivioTheme(darkTheme = dark, dynamicColor = false) {
-                val surface = MaterialTheme.colorScheme.surfaceContainerLow
+                val surface = MaterialTheme.colorScheme.surfaceContainer
                 SideEffect {
                     view = localView
                     bottomInset = inset

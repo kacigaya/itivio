@@ -1,6 +1,5 @@
 package app.itivio.ui.itinerary
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,25 +13,29 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -42,7 +45,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.itivio.R
@@ -55,6 +57,7 @@ import app.itivio.domain.ReminderScheduler
 import app.itivio.domain.TransitMode
 import app.itivio.ui.common.JourneyStatusTag
 import app.itivio.ui.common.LegChain
+import app.itivio.ui.common.MapButton
 import app.itivio.ui.common.MapPanel
 import app.itivio.ui.common.PaneCorner
 import app.itivio.ui.common.Tag
@@ -103,19 +106,39 @@ fun ItineraryScreen(
     val pending = boarding == null || journey.legs.withIndex().any { (index, leg) ->
         leg is Leg.Transit && leg.from.stopId != null && index !in lineTimes
     }
+    val finished = currentLeg ?: 0
+    val folded = finished >= 2
+    var historyOpen by rememberSaveable { mutableStateOf(false) }
+    val opened = rememberSaveable(saver = listSaver(save = { it.toList() }, restore = { it.toMutableStateList() })) { mutableStateListOf<String>() }
+    val shown = journey.legs.withIndex().filter { !folded || historyOpen || it.index >= finished }
+    val listState = rememberLazyListState()
+    var followed by remember { mutableStateOf(currentLeg) }
+    LaunchedEffect(currentLeg) {
+        if (followed == currentLeg) return@LaunchedEffect
+        followed = currentLeg
+        historyOpen = false
+        if (currentLeg == null || listState.isScrollInProgress) return@LaunchedEffect
+        val layout = listState.layoutInfo
+        val visible = layout.visibleItemsInfo.any {
+            it.key == currentLeg && it.offset >= layout.viewportStartOffset && it.offset + it.size <= layout.viewportEndOffset
+        }
+        val above = 1 + (if (journey.missedConnectionIndex != null) 1 else 0) + (if (folded) 1 else currentLeg)
+        if (!visible) listState.animateScrollToItem(above)
+    }
     MapPanel(
         wide = wide,
         peekHeight = ItineraryPeekHeight,
         header = {
-            FilledTonalIconButton(onClick = onBack) {
+            MapButton(onClick = onBack) {
                 Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
             }
         },
     ) {
         LazyColumn(
+            state = listState,
             // The pane adds 8 dp above its content; 8 more gives the summary the same margin on each side.
             contentPadding = PaddingValues(start = ListMargin, end = ListMargin, top = if (wide) 8.dp else 0.dp, bottom = ListMargin),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(StepGap),
         ) {
             item(key = "summary") {
                 Summary(journey, now, wide, reminder, onRemind.takeIf { journey.departure.best > now }, exactAlarmsAllowed, onAllowExactAlarms, reminderNotice)
@@ -128,8 +151,28 @@ fun ItineraryScreen(
                     }
                 }
             }
-            itemsIndexed(journey.legs, key = { index, _ -> index }) { index, leg ->
-                Step(current = index == currentLeg, card = leg is Leg.Transit) {
+            if (folded) {
+                item(key = "history") {
+                    val last = journey.legs[finished - 1]
+                    FinishedSteps(
+                        finished, last.end, last.to.zone, open = historyOpen, onToggle = { historyOpen = !historyOpen },
+                        modifier = Modifier.animateItem(),
+                    )
+                }
+            }
+            items(shown, key = { it.index }) { (index, leg) ->
+                val troubled = index == journey.missedConnectionIndex || (leg is Leg.Transit && leg.cancelled)
+                val state = stepState(index, currentLeg).let { if (troubled && (it == StepState.NEXT || it == StepState.LATER)) StepState.PLANNED else it }
+                val id = if (state == StepState.DONE) "done-$index" else "ahead-$index"
+                StepCard(
+                    state = state,
+                    leg = leg,
+                    previous = journey.legs.getOrNull(index - 1),
+                    transfer = journey.legs.take(index).any { it is Leg.Transit },
+                    open = id in opened,
+                    onToggle = { if (!opened.remove(id)) opened.add(id) },
+                    modifier = Modifier.animateItem(),
+                ) {
                     when (leg) {
                         is Leg.Transit -> TransitLegItem(
                             leg, lineTimes[index].orEmpty(), now, boarding?.get(index),
@@ -149,28 +192,10 @@ fun ItineraryScreen(
                 }
             }
             item(key = "arrive") {
-                val last = journey.legs.last()
-                Step(current = false, card = false) { Arrival(last) }
+                Arrival(journey.legs.last())
             }
         }
     }
-}
-
-/**
- * One step of the journey. A transit step is a card. The step in progress has an outline, like
- * the active card of a trip tracker. Its semantics state the same, so the outline is not the only
- * signal.
- */
-@Composable
-private fun Step(current: Boolean, card: Boolean, content: @Composable () -> Unit) {
-    val label = stringResource(R.string.itinerary_current_step)
-    Surface(
-        color = if (card) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
-        shape = MaterialTheme.shapes.largeIncreased,
-        border = if (current) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-        modifier = Modifier.fillMaxWidth().then(if (current) Modifier.semantics { stateDescription = label } else Modifier),
-        content = content,
-    )
 }
 
 /**

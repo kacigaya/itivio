@@ -43,5 +43,10 @@ class ThemeContrastTest {
         "body on high surface" to (onSurfaceVariant to surfaceContainerHigh),
         "body on highest surface" to (onSurfaceVariant to surfaceContainerHighest),
         "live on high surface" to (tertiary to surfaceContainerHigh),
+        "text on a card" to (onSurface to surfaceBright),
+        "body on a card" to (onSurfaceVariant to surfaceBright),
+        "live on a card" to (tertiary to surfaceBright),
+        "error on a card" to (error to surfaceBright),
+        "body on the sheet" to (onSurfaceVariant to surfaceContainer),
     )
 }

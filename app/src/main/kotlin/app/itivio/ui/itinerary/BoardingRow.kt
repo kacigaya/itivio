@@ -56,7 +56,7 @@ internal fun BoardingRow(hint: BoardingHint, trainPart: TrainPart) {
     }
     val description = stringResource(R.string.boarding_description, part, reason)
     Surface(
-        color = scheme.surfaceContainerHighest,
+        color = scheme.surfaceContainer,
         shape = MaterialTheme.shapes.large,
         modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
     ) {
@@ -106,7 +106,7 @@ internal fun ExitRow(exit: StationExit, modifier: Modifier = Modifier) {
     val description = stringResource(R.string.boarding_best_exit_description, name)
     // The same card as the boarding row, so the exit reads as part of the same advice.
     Surface(
-        color = scheme.surfaceContainerHighest,
+        color = scheme.surfaceContainer,
         shape = MaterialTheme.shapes.large,
         modifier = modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
     ) {
@@ -134,7 +134,7 @@ private fun TrainDrawing(part: TrainPart, modifier: Modifier = Modifier) {
     val on = scheme.primary
     val off = scheme.outline
     val windowOn = scheme.onPrimary
-    val windowOff = scheme.surfaceContainerHighest
+    val windowOff = scheme.surfaceContainer
     Canvas(modifier) {
         val gap = 3.dp.toPx()
         val car = (size.width - gap * 2) / 3

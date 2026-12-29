@@ -3,11 +3,13 @@ package app.itivio.ui.disruptions
 import android.text.format.DateFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,7 +25,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
@@ -44,6 +45,7 @@ import app.itivio.domain.AlertEffect
 import app.itivio.domain.AlertSeverity
 import app.itivio.domain.Disruption
 import app.itivio.domain.TimeRange
+import app.itivio.ui.common.Elevation
 import app.itivio.ui.common.FailureState
 import app.itivio.ui.common.LineBadge
 import app.itivio.ui.common.LoadState
@@ -161,29 +163,52 @@ private fun CompactDisruption(stack: List<Disruption>, now: Instant, modifier: M
     }
     val first = stack.first()
     val scheme = MaterialTheme.colorScheme
-    Surface(
-        color = scheme.surfaceContainerHigh,
-        shape = MaterialTheme.shapes.largeIncreased,
-        modifier = modifier.fillMaxWidth().clip(MaterialTheme.shapes.largeIncreased)
-            .clickable(onClickLabel = stringResource(R.string.disruption_show_more)) { open = true },
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+    Deck(edges = (stack.size - 1).coerceAtMost(MAX_DECK_EDGES), modifier = modifier) {
+        Surface(
+            color = scheme.surfaceBright,
+            shape = MaterialTheme.shapes.largeIncreased,
+            shadowElevation = if (stack.size > 1) Elevation.Sheet else 0.dp,
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                StackHeader(stack, 4.dp)
-                Text(first.alert.header, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val place = listOfNotNull(first.stops.joinToString(", ").ifEmpty { null }, periodText(first.alert.impactPeriods, now))
-                if (place.isNotEmpty()) {
-                    Text(place.joinToString(" · "), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Light,
-                        color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .clickable(onClickLabel = stringResource(R.string.disruption_show_more)) { open = true }
+                    .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    StackHeader(stack, 4.dp)
+                    Text(first.alert.header, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val place = listOfNotNull(first.stops.joinToString(", ").ifEmpty { null }, periodText(first.alert.impactPeriods, now))
+                    if (place.isNotEmpty()) {
+                        Text(place.joinToString(" · "), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Light,
+                            color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
+                Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, tint = scheme.onSurfaceVariant)
             }
-            Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, tint = scheme.onSurfaceVariant)
         }
+    }
+}
+
+private const val MAX_DECK_EDGES = 2
+private val DeckStep = 8.dp
+
+@Composable
+private fun Deck(edges: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Box(modifier.padding(bottom = DeckStep * edges)) {
+        for (depth in edges downTo 1) {
+            Surface(
+                color = if (depth == 1) scheme.surfaceContainerHighest else scheme.surfaceContainerHigh,
+                shape = MaterialTheme.shapes.largeIncreased,
+                shadowElevation = Elevation.Sheet,
+                modifier = Modifier.matchParentSize().offset(y = DeckStep * depth).padding(horizontal = DeckStep * 1.5f * depth),
+            ) {}
+        }
+        content()
     }
 }
 
@@ -221,7 +246,7 @@ private fun StackHeader(stack: List<Disruption>, spacing: Dp) {
 private fun DisruptionCardSkeleton(modifier: Modifier = Modifier) {
     val type = MaterialTheme.typography
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surfaceBright,
         shape = MaterialTheme.shapes.largeIncreased,
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -268,7 +293,7 @@ private fun DisruptionCard(stack: List<Disruption>, now: Instant, modifier: Modi
     fun isOpen(alert: Alert) = alertKey(alert) in opened
     fun toggle(alert: Alert) { if (!opened.remove(alertKey(alert))) opened.add(alertKey(alert)) }
     Surface(
-        color = scheme.surfaceContainerHigh,
+        color = scheme.surfaceBright,
         contentColor = scheme.onSurface,
         shape = MaterialTheme.shapes.largeIncreased,
         modifier = modifier.fillMaxWidth(),

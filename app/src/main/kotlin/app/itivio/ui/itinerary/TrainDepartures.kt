@@ -110,7 +110,7 @@ internal fun TrainDepartures(
                 onClick = { onSelect(departure) },
                 enabled = canSelect && !departure.cancelled && !departure.tripId.isNullOrBlank(),
                 modifier = Modifier.fillMaxWidth().semantics { role = Role.RadioButton },
-                color = if (selected) scheme.secondary else scheme.surfaceContainerHighest,
+                color = if (selected) scheme.secondary else scheme.surfaceContainer,
                 contentColor = if (selected) scheme.onSecondary else scheme.onSurface,
                 shape = MaterialTheme.shapes.large.copy(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom),
             ) { TrainRow(departure, selected, now) }
@@ -214,7 +214,7 @@ private fun TrainRowsSkeleton(outer: CornerSize, inner: CornerSize) {
             val top = if (index == 0) outer else inner
             val bottom = if (index == SKELETON_TRAINS - 1) outer else inner
             Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 shape = MaterialTheme.shapes.large.copy(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom),
                 modifier = Modifier.fillMaxWidth(),
             ) {

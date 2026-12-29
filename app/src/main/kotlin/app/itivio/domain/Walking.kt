@@ -113,7 +113,14 @@ class WalkRoute(val points: List<GeoPoint>, val instructions: List<WalkInstructi
     fun directionAt(meters: Double): Double? =
         if (points.size < 2) null else bearing(meters.coerceIn(0.0, lengthMeters), ahead = true)
 
-    private fun pointAt(meters: Double): GeoPoint {
+    internal fun between(fromMeters: Double, toMeters: Double): List<GeoPoint> {
+        if (points.size < 2) return points
+        val from = fromMeters.coerceIn(0.0, lengthMeters)
+        val to = toMeters.coerceIn(from, lengthMeters)
+        return listOf(pointAt(from)) + points.filterIndexed { index, _ -> cumulative[index] > from && cumulative[index] < to } + pointAt(to)
+    }
+
+    internal fun pointAt(meters: Double): GeoPoint {
         val target = meters.coerceIn(0.0, lengthMeters)
         val index = segmentEnd(target)
         val a = points[index - 1]

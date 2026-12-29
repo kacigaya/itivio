@@ -365,7 +365,7 @@ private fun SearchOverlay(
     var self by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val insets = WindowInsets.safeDrawing
     val scheme = MaterialTheme.colorScheme
-    val from = SearchBarDefaults.colors().containerColor
+    val from = scheme.surfaceBright
     val to = scheme.surfaceContainerLow
 
     LaunchedEffect(state) {
