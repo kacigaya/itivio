@@ -5,6 +5,8 @@ All 0.x versions are pre-releases. Entries below follow the Git tags. See the
 
 ## Unreleased
 
+## 1.1.1
+
 - Make the refresh button on the departures widget work again. It did nothing in released versions.
 
 ## 1.1.0
