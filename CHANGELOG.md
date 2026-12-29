@@ -5,6 +5,8 @@ All 0.x versions are pre-releases. Entries below follow the Git tags. See the
 
 ## Unreleased
 
+- Make the refresh button on the departures widget work again. It did nothing in released versions.
+
 ## 1.1.0
 
 - Find a component or a license by name on the open-source licenses page. A tap on a component now says what its license allows, with a "Read license" button for the full text.

@@ -7,9 +7,15 @@ import android.content.Context
 import android.content.Intent
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
@@ -30,6 +36,7 @@ import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.background
+import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -74,6 +81,7 @@ private val STOP_NAME = stringPreferencesKey("stop_name")
 /** The last answer that arrived, so a failed update keeps the departures on screen. */
 private val LAST_ROWS = stringPreferencesKey("last_rows")
 private val LAST_UPDATED = longPreferencesKey("last_updated")
+private val LAST_REQUEST = longPreferencesKey("last_request")
 
 /**
  * One departure as the widget shows it, and as the widget keeps it between updates. It is the
@@ -100,33 +108,40 @@ class DeparturesWidget : GlanceAppWidget(), KoinComponent {
     private val repository: RoutingRepository by inject()
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val state = getAppWidgetState(context, PreferencesGlanceStateDefinition, id)
-        val stopId = state[STOP_ID]
-        // A slow answer must not hold the update, which Android ends after a few seconds.
-        val fetched = stopId?.let { stop ->
-            withTimeoutOrNull(FETCH_TIMEOUT_MILLIS) { attempt { repository.stopDepartures(stop, DEPARTURES_SCAN) }.getOrNull() }
-        }?.let { departures ->
-            val at = Instant.now()
-            at to widgetDepartures(departures, at).map(Departure::toWidgetRow)
-        }
-        if (fetched != null) {
-            updateAppWidgetState(context, id) { preferences ->
-                preferences[LAST_ROWS] = json.encodeToString(fetched.second)
-                preferences[LAST_UPDATED] = fetched.first.toEpochMilli()
-            }
-        }
-        // A failed request keeps the last answer, with the time it arrived, less the departures
-        // that have left since.
-        val rows = fetched?.second ?: state[LAST_ROWS]?.let { rowsOf(it, Instant.now()) }
-        val updated = fetched?.first ?: state[LAST_UPDATED]?.let(Instant::ofEpochMilli)
+        val first = load(context, id)
         val time = DateFormat.getTimeFormat(context)
         provideContent {
+            var state by remember { mutableStateOf(first) }
+            val request = currentState(LAST_REQUEST)
+            LaunchedEffect(request) {
+                if (request != first[LAST_REQUEST]) state = load(context, id)
+            }
             DeparturesWidgetContent(
                 name = state[STOP_NAME],
-                rows = rows,
-                updated = updated?.let { time.format(Date.from(it)) },
+                rows = state[LAST_ROWS]?.let { rowsOf(it, Instant.now()) },
+                updated = state[LAST_UPDATED]?.let { time.format(Date(it)) },
                 time = { time.format(Date.from(it)) },
             )
+        }
+    }
+
+    /**
+     * Stores the next departures and returns the new state. A failed request keeps the last answer,
+     * with the time it arrived.
+     */
+    private suspend fun load(context: Context, id: GlanceId): Preferences {
+        val state = getAppWidgetState(context, PreferencesGlanceStateDefinition, id)
+        val stopId = state[STOP_ID] ?: return state
+        // A slow answer must not hold the update, which Android ends after a few seconds.
+        val departures = withTimeoutOrNull(FETCH_TIMEOUT_MILLIS) {
+            attempt { repository.stopDepartures(stopId, DEPARTURES_SCAN, fresh = true) }.getOrNull()
+        } ?: return state
+        val at = Instant.now()
+        return updateAppWidgetState(context, PreferencesGlanceStateDefinition, id) { preferences ->
+            preferences.toMutablePreferences().apply {
+                this[LAST_ROWS] = json.encodeToString(widgetDepartures(departures, at).map(Departure::toWidgetRow))
+                this[LAST_UPDATED] = at.toEpochMilli()
+            }
         }
     }
 
@@ -254,6 +269,7 @@ internal fun widgetColors(): ColorProviders =
 /** Asks for the departures again. */
 class RefreshAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        updateAppWidgetState(context, glanceId) { it[LAST_REQUEST] = System.currentTimeMillis() }
         DeparturesWidget().update(context, glanceId)
     }
 }
@@ -279,6 +295,7 @@ class WidgetPinnedReceiver : BroadcastReceiver() {
                     // A widget is not bound to a stop until now, or is re-pinned with another one.
                     state.remove(LAST_ROWS)
                     state.remove(LAST_UPDATED)
+                    state[LAST_REQUEST] = System.currentTimeMillis()
                 }
                 DeparturesWidget().update(context, glanceId)
             } finally {

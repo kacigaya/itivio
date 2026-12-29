@@ -159,9 +159,10 @@ class TransitousRoutingRepository(
         }.stopTimes.map { it.toDomain() }.sortedBy { it.time.best }
     }
 
-    override suspend fun stopDepartures(stopId: String, limit: Int, withAlerts: Boolean): List<Departure> {
-        val language = language()
-        return boardCache.cached(BoardKey(stopId, null, limit, withAlerts, language)) { stopRequest(stopId, limit, withAlerts, language) }
+    override suspend fun stopDepartures(stopId: String, limit: Int, withAlerts: Boolean, fresh: Boolean): List<Departure> {
+        val key = BoardKey(stopId, null, limit, withAlerts, language())
+        if (fresh) synchronized(boardCache) { boardCache.remove(key) }
+        return boardCache.cached(key) { stopRequest(stopId, limit, withAlerts, key.language) }
     }
 
     private suspend fun stopRequest(stopId: String, limit: Int, withAlerts: Boolean, language: String): List<Departure> = mapped {
