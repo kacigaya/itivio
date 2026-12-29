@@ -7,6 +7,11 @@ All 0.x versions are pre-releases. Entries below follow the Git tags. See the
 
 - Find a component or a license by name on the open-source licenses page. A tap on a component now says what its license allows, with a "Read license" button for the full text.
 - Settings, About, and the license pages share one look: a large title that moves into the top bar, connected rows, and switches with a check or a cross.
+- See the layers of the app at a glance: cards are lighter than the sheet below them, and what floats over the map has a shadow, in light and dark themes.
+- During a journey, the itinerary shows the current step in full. The next change waits below it with its line, time, and minutes to change, and finished steps fold away. A tap opens any step.
+- The results map shows the other routes as thin lines below the picked one.
+- When you walk, a sign on the map names the street at the next turn, and the next instruction waits behind the current one.
+- Two or more alerts for the same lines show as a deck of cards on home.
 - The Delete button is easier to tell from Cancel when you delete all app data.
 
 ## 1.0.1
