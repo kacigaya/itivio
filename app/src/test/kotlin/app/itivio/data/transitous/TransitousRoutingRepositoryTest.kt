@@ -253,9 +253,14 @@ class TransitousRoutingRepositoryTest {
             repo.stopDepartures("stop:a", withAlerts = true)
             assertEquals(6, requests)
 
+            // A fresh board asks again, and its answer replaces the one in memory.
+            repo.stopDepartures("stop:b", fresh = true)
+            repo.stopDepartures("stop:b")
+            assertEquals(7, requests)
+
             now = start.plusSeconds(30)
             all()
-            assertEquals(9, requests)
+            assertEquals(10, requests)
         }
         engine.close()
     }

@@ -72,7 +72,7 @@ class FakeRoutingRepository : RoutingRepository {
     /** The stops of the calls that asked for alerts. */
     val stopAlertCalls = mutableListOf<String>()
 
-    override suspend fun stopDepartures(stopId: String, limit: Int, withAlerts: Boolean): List<Departure> {
+    override suspend fun stopDepartures(stopId: String, limit: Int, withAlerts: Boolean, fresh: Boolean): List<Departure> {
         stopCalls += stopId
         if (withAlerts) stopAlertCalls += stopId
         return stopResult(stopId)

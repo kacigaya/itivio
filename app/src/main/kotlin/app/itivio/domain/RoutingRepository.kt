@@ -27,9 +27,14 @@ interface RoutingRepository {
 
     /**
      * Upcoming departures from the stop [stopId] and the other platforms of its station, sorted by
-     * time. [withAlerts] adds the service alerts of each departure.
+     * time. [withAlerts] adds the service alerts of each departure. [fresh] skips a recent answer in memory.
      */
-    suspend fun stopDepartures(stopId: String, limit: Int = 30, withAlerts: Boolean = false): List<Departure>
+    suspend fun stopDepartures(
+        stopId: String,
+        limit: Int = 30,
+        withAlerts: Boolean = false,
+        fresh: Boolean = false,
+    ): List<Departure>
 
     /** The current state of the trip [tripId], with live times where the provider has them. */
     suspend fun trip(tripId: String): Trip

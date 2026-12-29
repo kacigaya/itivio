@@ -134,7 +134,7 @@ class DeparturesWidget : GlanceAppWidget(), KoinComponent {
         val stopId = state[STOP_ID] ?: return state
         // A slow answer must not hold the update, which Android ends after a few seconds.
         val departures = withTimeoutOrNull(FETCH_TIMEOUT_MILLIS) {
-            attempt { repository.stopDepartures(stopId, DEPARTURES_SCAN) }.getOrNull()
+            attempt { repository.stopDepartures(stopId, DEPARTURES_SCAN, fresh = true) }.getOrNull()
         } ?: return state
         val at = Instant.now()
         return updateAppWidgetState(context, PreferencesGlanceStateDefinition, id) { preferences ->
