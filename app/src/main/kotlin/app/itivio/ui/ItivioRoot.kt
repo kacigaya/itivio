@@ -1,5 +1,13 @@
 package app.itivio.ui
 
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.SystemClock
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,10 +26,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,55 +38,53 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.itivio.BuildConfig
-import app.itivio.R
+import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.NavBackStack
-import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import app.itivio.BuildConfig
+import app.itivio.R
+import app.itivio.domain.BoardingHint
+import app.itivio.domain.BoardingRepository
 import app.itivio.domain.Departure
 import app.itivio.domain.GeoPoint
 import app.itivio.domain.Journey
-import app.itivio.domain.BoardingHint
-import app.itivio.domain.BoardingRepository
 import app.itivio.domain.Leg
-import app.itivio.domain.hints
 import app.itivio.domain.Location
 import app.itivio.domain.LocationKind
+import app.itivio.domain.ReminderScheduler
+import app.itivio.domain.StopWidgets
+import app.itivio.domain.TransitMode
+import app.itivio.domain.hints
 import app.itivio.ui.common.DisruptionsPage
 import app.itivio.ui.common.FullScreenPage
 import app.itivio.ui.common.LoadState
 import app.itivio.ui.common.LoadingState
+import app.itivio.ui.common.LocalPanelHeaderHeight
 import app.itivio.ui.common.MapPanel
 import app.itivio.ui.common.ScreenChange
-import app.itivio.ui.common.screenMotionDecorator
 import app.itivio.ui.common.UserLocation
-import app.itivio.ui.common.LocalPanelHeaderHeight
 import app.itivio.ui.common.isWideLayout
 import app.itivio.ui.common.keptWhileLeaving
 import app.itivio.ui.common.panelInsets
-import app.itivio.ui.explore.ExplorePeekHeight
+import app.itivio.ui.common.screenMotionDecorator
 import app.itivio.ui.disruptions.DisruptionsScreen
 import app.itivio.ui.disruptions.DisruptionsViewModel
+import app.itivio.ui.explore.ExplorePeekHeight
 import app.itivio.ui.explore.ExploreScreen
-import app.itivio.ui.settings.AboutScreen
-import app.itivio.ui.settings.License
-import app.itivio.ui.settings.LicenseScreen
-import app.itivio.ui.settings.OpenSourceLicensesScreen
-import app.itivio.ui.settings.SettingsScreen
-import app.itivio.ui.settings.SettingsViewModel
+import app.itivio.ui.explore.ShortcutTimesViewModel
 import app.itivio.ui.itinerary.ItineraryPeekHeight
 import app.itivio.ui.itinerary.ItineraryScreen
 import app.itivio.ui.itinerary.LineTimesViewModel
@@ -87,8 +93,6 @@ import app.itivio.ui.map.MapStop
 import app.itivio.ui.map.MapStopsViewModel
 import app.itivio.ui.map.TransitMap
 import app.itivio.ui.map.toFix
-import app.itivio.ui.walk.WalkNavigationViewModel
-import app.itivio.ui.walk.WalkSessionKey
 import app.itivio.ui.nearby.NearbyViewModel
 import app.itivio.ui.nearby.rememberNow
 import app.itivio.ui.planner.Endpoint
@@ -97,56 +101,34 @@ import app.itivio.ui.results.ResultsPeekHeight
 import app.itivio.ui.results.ResultsPlacementMillis
 import app.itivio.ui.results.ResultsScreen
 import app.itivio.ui.search.SavedPlacesViewModel
+import app.itivio.ui.settings.AboutScreen
+import app.itivio.ui.settings.LicenseScreen
+import app.itivio.ui.settings.OpenSourceLicensesScreen
+import app.itivio.ui.settings.SettingsScreen
+import app.itivio.ui.settings.SettingsViewModel
 import app.itivio.ui.stop.StopDeparturesViewModel
 import app.itivio.ui.stop.StopPeekHeight
 import app.itivio.ui.stop.StopScreen
+import app.itivio.ui.walk.WalkNavigationViewModel
 import app.itivio.ui.walk.WalkPeekHeight
 import app.itivio.ui.walk.WalkScreen
-import kotlinx.serialization.Serializable
+import app.itivio.ui.walk.WalkSessionKey
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.emptyFlow
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import org.maplibre.compose.location.LocationPermission
 import org.maplibre.compose.location.HeadingEvent
 import org.maplibre.compose.location.HeadingProvider
 import org.maplibre.compose.location.HeadingRequest
 import org.maplibre.compose.location.LocationAccuracy
 import org.maplibre.compose.location.LocationAccuracyAuthorization
+import org.maplibre.compose.location.LocationPermission
 import org.maplibre.compose.location.LocationRequest
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.emptyFlow
-import kotlin.time.Duration.Companion.milliseconds
-import org.maplibre.spatialk.units.extensions.meters
 import org.maplibre.compose.location.rememberDefaultHeadingProvider
 import org.maplibre.compose.location.rememberDefaultLocationProvider
 import org.maplibre.compose.location.rememberLocationState
-import app.itivio.ui.explore.ShortcutTimesViewModel
-import app.itivio.domain.ReminderScheduler
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.compose.rememberLauncherForActivityResult
-import android.os.Build
-import android.os.SystemClock
-import android.Manifest
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
-import androidx.compose.ui.platform.LocalContext
-import androidx.core.app.NotificationManagerCompat
-import app.itivio.domain.StopWidgets
-import app.itivio.domain.TransitMode
-
-@Serializable data object ExploreRoute : NavKey
-@Serializable data class StopRoute(val stopId: String, val name: String, val latitude: Double, val longitude: Double) : NavKey
-@Serializable data object ResultsRoute : NavKey
-@Serializable data class ItineraryRoute(val journeyId: String) : NavKey
-@Serializable data class WalkRoute(val journeyId: String, val legIndex: Int) : NavKey
-@Serializable data object DisruptionsRoute : NavKey
-@Serializable data object SettingsRoute : NavKey
-@Serializable data object AboutRoute : NavKey
-@Serializable data object LicensesRoute : NavKey
-@Serializable data class LicenseRoute(val title: String, val license: License) : NavKey
-
-/** Routes that show the planning session. After process death they wait for the session to plan again. */
-private val NavKey.needsSession: Boolean get() = this == ResultsRoute || this is ItineraryRoute || this is WalkRoute
+import org.maplibre.spatialk.units.extensions.meters
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * One map stays alive behind all screens; each screen draws its sheet or pane over it. The
@@ -665,13 +647,3 @@ private object NoHeading : HeadingProvider {
 
 /** The departures are in time order, so a stop gets the line of its next departure. */
 private fun Departure.toMapStop(): MapStop? = stop.stopId?.let { MapStop(it, stop.name, stop.point, line, mode) }
-
-internal fun NavBackStack<NavKey>.push(key: NavKey) {
-    if (lastOrNull() != key) add(key)
-}
-
-private fun NavBackStack<NavKey>.pop(planner: PlannerViewModel) {
-    if (size <= 1) return
-    val removed = removeAt(lastIndex)
-    if (removed == ResultsRoute) planner.reset()
-}

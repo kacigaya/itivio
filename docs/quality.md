@@ -6,11 +6,11 @@
 2. Read failures in `app/build/reports/`.
 3. Read screenshot differences in `app/build/outputs/roborazzi/`.
 
-The same checks run in the `CI` workflow (`.github/workflows/ci.yml`) on each push to `main` and on each pull request. A manual run also uploads debug APKs. A failed run uploads test reports and screenshot differences for 14 days.
+The same checks and an unsigned release build with R8 run in the `CI` workflow (`.github/workflows/ci.yml`) on each push to `main` and on each pull request. A manual run also uploads the debug and release APKs. A failed run uploads test reports and screenshot differences for 14 days.
 
 ## Screenshot references
 
-`ScreenshotTest` and `LargeScreenshotTest` compare screen panels with the PNG files in `app/src/test/screenshots/`. They use SDK 35, native graphics, US English, a 411dp by 891dp phone configuration, and xxhdpi density. Wide-layout cases use the app's side pane. The native map is excluded. The travel picker uses a fixed clock. Other time-sensitive panels receive a fixed time from their fixtures.
+`ScreenshotTest` and `LargeScreenshotTest` compare screen panels with the PNG files in `app/src/test/screenshots/`, in one folder for each screen group. They use SDK 35, native graphics, US English, a 411dp by 891dp phone configuration, and xxhdpi density. Wide-layout cases use the app's side pane. The native map is excluded. The travel picker uses a fixed clock. Other time-sensitive panels receive a fixed time from their fixtures.
 
 Each case runs with the light and dark fallback palettes at 100% and 200% text size. Cases include search, home, results, journey options, the time picker, itinerary, train choices, departures, disruptions, settings, about, and walking. Each capture also checks that visible click actions have accessible names. Palette tests check normal-text contrast for fallback and system dynamic color pairs. Line badges keep the provider text color only when it meets 4.5:1 contrast.
 
