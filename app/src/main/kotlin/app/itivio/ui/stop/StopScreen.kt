@@ -38,6 +38,7 @@ import app.itivio.ui.common.AlertBanner
 import app.itivio.ui.common.FailureState
 import app.itivio.ui.common.LineBadge
 import app.itivio.ui.common.LoadState
+import app.itivio.ui.common.MapButton
 import app.itivio.ui.common.MapPanel
 import app.itivio.ui.common.MessageState
 import app.itivio.ui.common.Skeleton
@@ -71,7 +72,7 @@ fun StopScreen(
         wide = wide,
         peekHeight = StopPeekHeight,
         header = {
-            FilledTonalIconButton(onClick = onBack) {
+            MapButton(onClick = onBack) {
                 Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
             }
         },

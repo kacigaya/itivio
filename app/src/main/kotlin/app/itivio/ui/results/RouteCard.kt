@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import app.itivio.ui.common.Elevation
 import java.time.Duration
 import java.time.Instant
 import androidx.compose.foundation.layout.Arrangement
@@ -72,9 +73,10 @@ fun RouteCard(
         colors = if (selected) {
             CardDefaults.cardColors(containerColor = scheme.secondaryContainer, contentColor = scheme.onSecondaryContainer)
         } else {
-            CardDefaults.cardColors(containerColor = scheme.surfaceContainer)
+            CardDefaults.cardColors(containerColor = scheme.surfaceBright)
         },
         shape = MaterialTheme.shapes.large,
+        elevation = CardDefaults.cardElevation(defaultElevation = if (selected) Elevation.Raised else 0.dp),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -176,7 +178,7 @@ private fun NextDepartures(route: List<Journey>, now: Instant, secondary: Color)
 fun RouteCardSkeleton(modifier: Modifier = Modifier) {
     val type = MaterialTheme.typography
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.surfaceBright,
         shape = MaterialTheme.shapes.large,
         modifier = modifier.fillMaxWidth(),
     ) {

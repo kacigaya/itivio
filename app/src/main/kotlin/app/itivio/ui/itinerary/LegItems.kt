@@ -144,7 +144,7 @@ internal fun TransitLegItem(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Tag(R.drawable.ic_schedule, formatDuration(leg.duration), color = MaterialTheme.colorScheme.surfaceContainerHighest)
+                    Tag(R.drawable.ic_schedule, formatDuration(leg.duration), color = MaterialTheme.colorScheme.surfaceContainer)
                     if (stops.isNotEmpty()) {
                         StopsToggle(count = stops.size + 1, expanded = expanded, onClick = { expanded = !expanded })
                     }
@@ -190,7 +190,7 @@ private fun conceal(): ExitTransition {
 /** The number of stops of a leg. A tap shows or hides the stops between boarding and alighting. */
 @Composable
 private fun StopsToggle(count: Int, expanded: Boolean, onClick: () -> Unit) {
-    Surface(onClick = onClick, color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = CircleShape) {
+    Surface(onClick = onClick, color = MaterialTheme.colorScheme.surfaceContainer, shape = CircleShape) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -322,7 +322,7 @@ private fun Rail(color: Color) {
 /** A stop marker on the rail, with rail segments above and/or below it. */
 @Composable
 private fun RailDot(color: Color, top: Boolean, bottom: Boolean) {
-    val hole = MaterialTheme.colorScheme.surfaceContainerHigh
+    val hole = MaterialTheme.colorScheme.surfaceBright
     Canvas(Modifier.fillMaxSize()) {
         val center = size.height / 2
         if (top) drawRail(color, 0f, center)

@@ -1,16 +1,30 @@
 package app.itivio.ui.map
 
+import androidx.annotation.DrawableRes
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import app.itivio.R
@@ -37,6 +51,8 @@ import org.maplibre.compose.expressions.value.IconRotationAlignment
 import org.maplibre.compose.expressions.value.ImageValue
 import org.maplibre.compose.expressions.value.LineCap
 import org.maplibre.compose.expressions.value.LineJoin
+import org.maplibre.compose.expressions.value.SymbolAnchor
+import org.maplibre.compose.expressions.value.TranslateAnchor
 import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.layers.CircleLayer
 import org.maplibre.compose.layers.LineLayer
@@ -53,12 +69,34 @@ import java.util.Locale
 
 @Composable
 @MaplibreComposable
-internal fun JourneyLayers(journey: Journey, accent: Color, casing: Color, walk: Color) {
+internal fun JourneyLayers(journey: Journey, accent: Color, casing: Color, walk: Color, past: Color, finished: Int = 0) {
+    val ahead = remember(journey, finished) { journey.legs.drop(finished).toTransitLines() }
+    LineLayer(
+        id = "route-shadow",
+        source = rememberGeoJsonSource(GeoJsonData.Features(ahead)),
+        color = const(Color.Black),
+        opacity = const(0.32f),
+        width = const(11.dp),
+        blur = const(4.dp),
+        translate = const(DpOffset(0.dp, 3.dp)),
+        translateAnchor = const(TranslateAnchor.Viewport),
+        cap = const(LineCap.Round),
+        join = const(LineJoin.Round),
+    )
     journey.legs.forEachIndexed { index, leg ->
         if (leg.geometry.size < 2) return@forEachIndexed
         key(journey.id, index) {
             val source = rememberGeoJsonSource(GeoJsonData.Features(leg.geometry.toLineString()))
-            if (leg is Leg.Transit) {
+            if (leg is Leg.Transit && index < finished) {
+                LineLayer(
+                    id = "leg-$index-past",
+                    source = source,
+                    color = const(past),
+                    width = const(3.dp),
+                    cap = const(LineCap.Round),
+                    join = const(LineJoin.Round),
+                )
+            } else if (leg is Leg.Transit) {
                 LineLayer(
                     id = "leg-$index-casing",
                     source = source,
@@ -79,7 +117,7 @@ internal fun JourneyLayers(journey: Journey, accent: Color, casing: Color, walk:
                 LineLayer(
                     id = "leg-$index",
                     source = source,
-                    color = const(if (leg.mode == TransitMode.WALK) walk else accent),
+                    color = const(if (index < finished) past else if (leg.mode == TransitMode.WALK) walk else accent),
                     width = const(4.dp),
                     dasharray = const(listOf(0.5, 2)),
                     cap = const(LineCap.Round),
@@ -90,14 +128,36 @@ internal fun JourneyLayers(journey: Journey, accent: Color, casing: Color, walk:
     }
 }
 
+@Composable
+@MaplibreComposable
+internal fun AlternativeLayer(routes: List<Journey>, color: Color) {
+    val lines = remember(routes) { routes.flatMap { it.legs }.toTransitLines() }
+    LineLayer(
+        id = "alternatives",
+        source = rememberGeoJsonSource(GeoJsonData.Features(lines)),
+        color = const(color),
+        opacity = const(0.55f),
+        width = const(3.dp),
+        cap = const(LineCap.Round),
+        join = const(LineJoin.Round),
+    )
+}
+
+private fun List<Leg>.toTransitLines() = FeatureCollection(
+    filter { it is Leg.Transit && it.geometry.size >= 2 }.map { Feature<LineString, JsonObject?>(it.geometry.toLineString(), null) },
+)
+
 /**
  * The walk of the walking view, dotted: the part ahead in [ahead], the part walked in [walked].
- * [walkedMeters] is the distance walked along it.
+ * [walkedMeters] is the distance walked along it. The part after the next turn, at [turnMeters],
+ * is lighter.
  */
 @Composable
 @MaplibreComposable
-internal fun WalkLayers(walk: WalkRoute, walkedMeters: Double, ahead: Color, walked: Color, casing: Color) {
+internal fun WalkLayers(walk: WalkRoute, walkedMeters: Double, turnMeters: Double, ahead: Color, walked: Color, casing: Color) {
     val (done, rest) = remember(walk, walkedMeters) { walk.split(walkedMeters) }
+    val leg = remember(walk, walkedMeters, turnMeters) { walk.between(walkedMeters, turnMeters) }
+    val later = remember(walk, turnMeters) { walk.split(turnMeters).second }
     val doneSource = rememberGeoJsonSource(GeoJsonData.Features(done.toLineString()))
     val restSource = rememberGeoJsonSource(GeoJsonData.Features(rest.toLineString()))
     LineLayer(
@@ -122,8 +182,18 @@ internal fun WalkLayers(walk: WalkRoute, walkedMeters: Double, ahead: Color, wal
         join = const(LineJoin.Round),
     )
     LineLayer(
+        id = "walk-later",
+        source = rememberGeoJsonSource(GeoJsonData.Features(later.toLineString())),
+        color = const(ahead),
+        opacity = const(0.6f),
+        width = const(6.dp),
+        dasharray = const(listOf(0.0, 2.0)),
+        cap = const(LineCap.Round),
+        join = const(LineJoin.Round),
+    )
+    LineLayer(
         id = "walk-ahead",
-        source = restSource,
+        source = rememberGeoJsonSource(GeoJsonData.Features(leg.toLineString())),
         color = const(ahead),
         width = const(6.dp),
         dasharray = const(listOf(0.0, 2.0)),
@@ -181,6 +251,85 @@ private class PuckPainter(
             with(icon) { draw(inner, colorFilter = ColorFilter.tint(arrow)) }
         }
     }
+}
+
+private val SignPillHeight = 36.dp
+private val SignPostHeight = 24.dp
+private val SignFoot = 10.dp
+private val SignIcon = 20.dp
+private val SignTextWidth = 200.dp
+private val SignBorder = 2.dp
+
+@Composable
+internal fun turnSign(@DrawableRes icon: Int, label: String?, fill: Color, content: Color, border: Color): Expression<ImageValue> {
+    val glyph = painterResource(icon)
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+    val density = LocalDensity.current
+    val text = remember(measurer, style, density, label) {
+        label?.let {
+            val room = Constraints(maxWidth = with(density) { SignTextWidth.roundToPx() })
+            measurer.measure(it, style, overflow = TextOverflow.Ellipsis, maxLines = 1, constraints = room)
+        }
+    }
+    val pill = with(density) { maxOf(SignPillHeight, (text?.size?.height ?: 0).toDp() + 12.dp) }
+    val width = with(density) { text?.let { SignIcon + it.size.width.toDp() + 34.dp } ?: pill }
+    val painter = remember(glyph, text, density, fill, content, border) { SignPainter(glyph, text, density, fill, content, border) }
+    return image(painter, size = DpSize(width, pill + SignPostHeight))
+}
+
+private class SignPainter(
+    private val icon: Painter,
+    private val text: TextLayoutResult?,
+    private val density: Density,
+    private val fill: Color,
+    private val content: Color,
+    private val border: Color,
+) : Painter() {
+    override val intrinsicSize: Size = Size.Unspecified
+
+    override fun DrawScope.onDraw() {
+        val ratio = this.density / this@SignPainter.density.density
+        val post = SignPostHeight.toPx()
+        val pill = size.height - post
+        val ring = SignBorder.toPx()
+        val foot = SignFoot.toPx()
+        val middle = size.width / 2
+        val ground = size.height - foot / 2
+        drawOval(border, Offset(middle - foot / 2 - ring, size.height - foot * 0.75f - ring), Size(foot + ring * 2, foot / 2 + ring * 2))
+        drawLine(border, Offset(middle, pill / 2), Offset(middle, ground), strokeWidth = ring * 4)
+        drawOval(fill, Offset(middle - foot / 2, size.height - foot * 0.75f), Size(foot, foot / 2))
+        drawLine(fill, Offset(middle, pill / 2), Offset(middle, ground), strokeWidth = ring * 2)
+        drawRoundRect(border, size = Size(size.width, pill), cornerRadius = CornerRadius(pill / 2))
+        drawRoundRect(
+            fill, Offset(ring, ring), Size(size.width - ring * 2, pill - ring * 2), CornerRadius(pill / 2 - ring),
+        )
+        val glyph = SignIcon.toPx()
+        val start = if (text == null) (size.width - glyph) / 2 else 12.dp.toPx()
+        translate(left = start, top = (pill - glyph) / 2) {
+            with(icon) { draw(Size(glyph, glyph), colorFilter = ColorFilter.tint(content)) }
+        }
+        text?.let {
+            translate(left = start + glyph + 6.dp.toPx(), top = (pill - it.size.height * ratio) / 2) {
+                scale(ratio, pivot = Offset.Zero) { drawText(it, color = content) }
+            }
+        }
+    }
+}
+
+@Composable
+@MaplibreComposable
+internal fun SignLayer(point: GeoPoint, sign: Expression<ImageValue>) {
+    SymbolLayer(
+        id = "walk-sign",
+        source = rememberGeoJsonSource(GeoJsonData.Features(remember(point) { listOf(point).toPoints() })),
+        iconImage = sign,
+        iconAnchor = const(SymbolAnchor.Bottom),
+        iconRotationAlignment = const(IconRotationAlignment.Viewport),
+        iconPitchAlignment = const(IconPitchAlignment.Viewport),
+        iconAllowOverlap = const(true),
+        iconIgnorePlacement = const(true),
+    )
 }
 
 @Composable

@@ -80,6 +80,7 @@ fun panelInsets(wide: Boolean, peekHeight: Dp, headerHeight: Dp, navigation: Dp 
 fun MapPanel(
     wide: Boolean,
     peekHeight: Dp,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     header: @Composable ColumnScope.() -> Unit = {},
     controls: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
@@ -92,8 +93,9 @@ fun MapPanel(
             ) {
                 header()
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    color = containerColor,
                     shape = RoundedCornerShape(PaneCorner),
+                    shadowElevation = Elevation.Sheet,
                     modifier = Modifier.fillMaxWidth().weight(1f),
                 ) {
                     Column(Modifier.padding(top = 8.dp)) { content() }
@@ -113,7 +115,8 @@ fun MapPanel(
                 sheetPeekHeight = peekHeight,
                 // The top corners of the sheet have the radius of the screen corners.
                 sheetShape = RoundedCornerShape(topStart = corner, topEnd = corner),
-                sheetContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                sheetContainerColor = containerColor,
+                sheetShadowElevation = Elevation.Sheet,
                 containerColor = Color.Transparent,
                 sheetContent = {
                     content()
@@ -143,7 +146,7 @@ fun MapPanel(
             Spacer(
                 Modifier.align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
                     .navigationBarsPadding(),
             )
         }

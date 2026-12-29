@@ -1,5 +1,12 @@
 package app.itivio.ui.walk
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -11,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
@@ -47,13 +53,16 @@ import app.itivio.domain.WalkInstruction
 import app.itivio.domain.WalkPhase
 import app.itivio.domain.WalkProgress
 import app.itivio.domain.WalkRoute
+import app.itivio.ui.common.Elevation
 import app.itivio.ui.common.IconTile
+import app.itivio.ui.common.MapButton
 import app.itivio.ui.common.MapPanel
 import app.itivio.ui.common.amountText
 import app.itivio.ui.common.formatDistance
 import app.itivio.ui.common.formatDuration
 import app.itivio.ui.common.formatTime
 import app.itivio.ui.common.markedStringResource
+import app.itivio.ui.common.tucked
 import java.time.Duration
 import java.time.Instant
 import androidx.annotation.DrawableRes
@@ -66,6 +75,8 @@ private const val DEFAULT_METERS_PER_SECOND = 1.2
 
 /** The round map buttons (compass, recenter): one size, with `CircleShape`, so they read as one group. */
 private val MapButtonSize = 56.dp
+
+private val InstructionTuck = 28.dp
 
 @Composable
 internal fun WalkScreen(
@@ -123,15 +134,7 @@ internal fun WalkScreen(
             if (locationGranted) {
                 CompassButton(northUp, bearing, onNorthUp)
                 if (!following) {
-                    // The same round button as the compass, so the two map buttons read as one group.
-                    FilledTonalIconButton(
-                        onClick = onRecenter,
-                        shape = CircleShape,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        ),
-                        modifier = Modifier.size(MapButtonSize),
-                    ) {
+                    MapButton(onClick = onRecenter, size = MapButtonSize) {
                         Icon(painterResource(R.drawable.ic_my_location), contentDescription = stringResource(R.string.walk_recenter))
                     }
                 }
@@ -152,41 +155,49 @@ internal fun WalkScreen(
     }
 }
 
-/**
- * The next maneuver, as the largest text on the screen. The instruction after it hangs below the
- * card on a tab, as an icon: the sheet lists it in words.
- */
 @Composable
 private fun InstructionCard(instruction: WalkInstruction, meters: Double, destination: String, then: WalkInstruction?, thenMeters: Double) {
     val scheme = MaterialTheme.colorScheme
+    val motion = MaterialTheme.motionScheme
+    val card = MaterialTheme.shapes.extraLarge
     Column(Modifier.fillMaxWidth()) {
         Surface(
             color = scheme.primaryContainer,
             contentColor = scheme.onPrimaryContainer,
-            shape = MaterialTheme.shapes.extraLarge,
-            shadowElevation = 3.dp,
-            // Above the tab, so the tab looks attached under it.
+            shape = card,
+            shadowElevation = Elevation.Floating,
             modifier = Modifier.fillMaxWidth().zIndex(1f),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                // The next instruction is read out when it changes.
-                modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }.padding(12.dp),
-            ) {
-                Surface(color = scheme.primary, contentColor = scheme.onPrimary, shape = MaterialTheme.shapes.largeIncreased) {
-                    Icon(painterResource(instruction.maneuver.icon()), contentDescription = null, modifier = Modifier.padding(14.dp).size(44.dp))
-                }
-                Column(Modifier.weight(1f)) {
-                    if (instruction.maneuver != Maneuver.ARRIVE || meters > 0) {
-                        // The distance is the largest text on the screen: a walker reads it at a glance.
-                        Text(
-                            amountText(formatDistance(meters.coerceAtLeast(0.0)), unitScale = 0.55f),
-                            style = MaterialTheme.typography.displaySmall,
-                            fontWeight = FontWeight.ExtraBold,
-                        )
+            AnimatedContent(
+                targetState = instruction to meters,
+                transitionSpec = {
+                    (slideInVertically(motion.defaultSpatialSpec()) { it } + fadeIn(motion.defaultEffectsSpec()))
+                        .togetherWith(slideOutVertically(motion.defaultSpatialSpec()) { -it } + fadeOut(motion.fastEffectsSpec()))
+                },
+                contentKey = { it.first },
+                label = "instruction",
+                modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            ) { (shown, distance) ->
+                val leaving = transition.targetState == EnterExitState.PostExit
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth().then(if (leaving) Modifier.clearAndSetSemantics {} else Modifier).padding(12.dp),
+                ) {
+                    Surface(color = scheme.primary, contentColor = scheme.onPrimary, shape = MaterialTheme.shapes.largeIncreased) {
+                        Icon(painterResource(shown.maneuver.icon()), contentDescription = null, modifier = Modifier.padding(14.dp).size(44.dp))
                     }
-                    Text(instructionText(instruction, destination), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                    Column(Modifier.weight(1f)) {
+                        if (shown.maneuver != Maneuver.ARRIVE || distance > 0) {
+                            // The distance is the largest text on the screen: a walker reads it at a glance.
+                            Text(
+                                amountText(formatDistance(distance.coerceAtLeast(0.0)), unitScale = 0.55f),
+                                style = MaterialTheme.typography.displaySmall,
+                                fontWeight = FontWeight.ExtraBold,
+                            )
+                        }
+                        Text(instructionText(shown, destination), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                    }
                 }
             }
         }
@@ -194,18 +205,22 @@ private fun InstructionCard(instruction: WalkInstruction, meters: Double, destin
             val distance = formatDistance(thenMeters)
             val description = stringResource(R.string.walk_then_in_instruction, distance, instructionText(then, destination))
             Surface(
-                color = scheme.primaryContainer,
-                contentColor = scheme.onPrimaryContainer,
-                shape = RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp),
-                shadowElevation = 3.dp,
-                modifier = Modifier.padding(start = 24.dp).clearAndSetSemantics { contentDescription = description },
+                color = scheme.secondaryContainer,
+                contentColor = scheme.onSecondaryContainer,
+                shape = card,
+                shadowElevation = Elevation.Raised,
+                modifier = Modifier
+                    .tucked(InstructionTuck)
+                    .padding(horizontal = 16.dp)
+                    .fillMaxWidth()
+                    .clearAndSetSemantics { contentDescription = description },
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = InstructionTuck + 8.dp, bottom = 10.dp),
                 ) {
-                    Text(stringResource(R.string.walk_then_in, distance), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                    Text(stringResource(R.string.walk_then_in, distance), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Icon(painterResource(then.maneuver.icon()), contentDescription = null, modifier = Modifier.size(24.dp))
                 }
             }
@@ -219,15 +234,7 @@ private fun InstructionCard(instruction: WalkInstruction, meters: Double, destin
  */
 @Composable
 private fun CompassButton(northUp: Boolean, bearing: () -> Float, onClick: () -> Unit) {
-    FilledTonalIconButton(
-        onClick = onClick,
-        shape = CircleShape,
-        colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.error,
-        ),
-        modifier = Modifier.size(MapButtonSize),
-    ) {
+    MapButton(onClick = onClick, size = MapButtonSize, contentColor = MaterialTheme.colorScheme.error) {
         Icon(
             painterResource(R.drawable.ic_navigation),
             contentDescription = stringResource(if (northUp) R.string.walk_heading_up else R.string.walk_north_up),
@@ -246,6 +253,7 @@ private fun Banner(@DrawableRes icon: Int, title: String, detail: String?, actio
         color = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
         shape = MaterialTheme.shapes.large,
+        shadowElevation = Elevation.Floating,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -406,7 +414,7 @@ private fun Maneuver.texts(): Pair<Int, Int> = when (this) {
     else -> R.string.walk_u_turn to R.string.walk_u_turn_street
 }
 
-private fun Maneuver.icon(): Int = when (this) {
+internal fun Maneuver.icon(): Int = when (this) {
     Maneuver.DEPART -> R.drawable.ic_navigation
     Maneuver.STRAIGHT -> R.drawable.ic_straight
     Maneuver.SLIGHT_LEFT -> R.drawable.ic_turn_slight_left

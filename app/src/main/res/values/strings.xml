@@ -357,6 +357,17 @@
     <string name="reminder_needs_permission">Android shows no reminder without the notification permission. Turn it on in the settings.</string>
     <string name="itinerary_arrive_in">Arrive in %1$s</string>
     <string name="itinerary_current_step">Current step</string>
+    <plurals name="itinerary_finished_steps">
+        <item quantity="one">%d finished step</item>
+        <item quantity="other">%d finished steps</item>
+    </plurals>
+    <!-- %1$s is a mode, with its line when it has one. %2$s is a stop or a place. -->
+    <string name="itinerary_step_to">%1$s to %2$s</string>
+    <string name="itinerary_board_at">Board at %1$s</string>
+    <string name="itinerary_change_at">Change at %1$s</string>
+    <string name="itinerary_get_off_at">Get off at %1$s</string>
+    <string name="itinerary_show_step">Show this step</string>
+    <string name="itinerary_hide_step">Hide this step</string>
 
     <!-- Walking view -->
     <string name="walk_open">Walking directions</string>

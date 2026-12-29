@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.clickable
 import app.itivio.R
+import app.itivio.ui.common.Elevation
 import app.itivio.ui.search.CoveredBySearch
 import app.itivio.domain.JourneyOptions
 import app.itivio.ui.common.FailureState
@@ -165,9 +166,9 @@ private fun EndpointsCard(
     onSwap: () -> Unit,
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surfaceBright,
         shape = MaterialTheme.shapes.extraLarge,
-        shadowElevation = 3.dp,
+        shadowElevation = Elevation.Floating,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(4.dp)) {

@@ -3,20 +3,28 @@ package app.itivio.ui.explore
 import androidx.annotation.DrawableRes
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Badge
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.zIndex
+import app.itivio.ui.common.Elevation
+import app.itivio.ui.common.shadowBelow
 import app.itivio.ui.disruptions.DisruptionGroups
 import app.itivio.ui.disruptions.disruptions
 import androidx.compose.foundation.layout.Arrangement
@@ -140,39 +148,66 @@ fun ExploreScreen(
     )
 
     var bar by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val scheme = MaterialTheme.colorScheme
+    val motion = MaterialTheme.motionScheme
+    val pager = rememberPagerState { HomePage.entries.size }
+    val lists = HomePage.entries.map { rememberLazyListState() }
+    val paged = disruptions != null
+    val lifted by remember(paged) { derivedStateOf { lists[if (paged) pager.currentPage else 0].canScrollBackward } }
+    val headerColor by animateColorAsState(
+        if (lifted) scheme.surfaceContainerHigh else scheme.surfaceContainer, motion.defaultEffectsSpec(), label = "header color",
+    )
+    val headerElevation by animateDpAsState(
+        if (lifted) Elevation.Raised else 0.dp, motion.defaultEffectsSpec(), label = "header elevation",
+    )
 
     CoveredBySearch(searchBarState) {
-        MapPanel(wide = wide, peekHeight = ExplorePeekHeight) {
+        MapPanel(wide = wide, peekHeight = ExplorePeekHeight, containerColor = headerColor) {
             // Search and locate sit on the sheet, in reach of the thumb. They stay in place while the list scrolls.
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(start = 16.dp, top = if (wide) 8.dp else 0.dp, end = 16.dp),
-            ) {
-                SearchBar(
-                    state = searchBarState,
-                    inputField = {
-                        LocationInputField(textState, searchBarState, placeholder, onBack = null, trailing = {
-                            IconButton(onClick = onSettings) {
-                                Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.settings_title))
-                            }
-                        })
+            Column(Modifier.zIndex(1f).shadowBelow(headerElevation).background(headerColor)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(start = 16.dp, top = if (wide) 8.dp else 0.dp, end = 16.dp),
+                ) {
+                    SearchBar(
+                        state = searchBarState,
+                        inputField = {
+                            LocationInputField(textState, searchBarState, placeholder, onBack = null, trailing = {
+                                IconButton(onClick = onSettings) {
+                                    Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.settings_title))
+                                }
+                            })
+                        },
+                        colors = SearchBarDefaults.colors(containerColor = scheme.surfaceBright),
+                        shadowElevation = Elevation.Raised - headerElevation,
+                        modifier = Modifier.weight(1f).onPlaced { bar = it },
+                    )
+                    LocateButton(locationGranted, onRequestLocation, onRecenter)
+                }
+                SavedChips(
+                    saved = saved,
+                    times = shortcutTimes,
+                    onOpen = { onDestination(Endpoint.Place(it)) },
+                    onAssign = { shortcut ->
+                        assigning = shortcut
+                        scope.launch { searchBarState.animateToExpanded() }
                     },
-                    modifier = Modifier.weight(1f).onPlaced { bar = it },
                 )
-                LocateButton(locationGranted, onRequestLocation, onRecenter)
+                if (disruptions != null) {
+                    HomeTitles(
+                        selected = HomePage.entries[pager.currentPage],
+                        alerts = (disruptions as? LoadState.Ready)?.value?.let { it.saved.size + it.nearby.size } ?: 0,
+                        onSelect = { scope.launch { pager.animateScrollToPage(it.ordinal) } },
+                    )
+                }
             }
-            SavedChips(
-                saved = saved,
-                times = shortcutTimes,
-                onOpen = { onDestination(Endpoint.Place(it)) },
-                onAssign = { shortcut ->
-                    assigning = shortcut
-                    scope.launch { searchBarState.animateToExpanded() }
-                },
-            )
             if (disruptions == null) {
-                LazyColumn(contentPadding = PaddingValues(bottom = 8.dp)) {
+                LazyColumn(
+                    state = lists.first(),
+                    contentPadding = PaddingValues(bottom = 8.dp),
+                    modifier = Modifier.background(scheme.surfaceContainer),
+                ) {
                     if (locationGranted) {
                         nearbyDepartures(nearby, now, onRetryNearby)
                     } else {
@@ -181,7 +216,6 @@ fun ExploreScreen(
                 }
             } else {
                 // Two pages in place of a navigation bar. A swipe on the list or a tap on a title changes the page.
-                val pager = rememberPagerState { HomePage.entries.size }
                 // "Back" goes to the first page. During the gesture, the first page comes into view as a
                 // preview. The last scroll runs in the scope of the screen: a cancelled gesture stops this handler.
                 PredictiveBackHandler(enabled = pager.currentPage != 0) { gesture ->
@@ -194,13 +228,8 @@ fun ExploreScreen(
                         throw cancelled
                     }
                 }
-                HomeTitles(
-                    selected = HomePage.entries[pager.currentPage],
-                    alerts = (disruptions as? LoadState.Ready)?.value?.let { it.saved.size + it.nearby.size } ?: 0,
-                    onSelect = { scope.launch { pager.animateScrollToPage(it.ordinal) } },
-                )
-                HorizontalPager(state = pager, verticalAlignment = Alignment.Top) { page ->
-                    LazyColumn(contentPadding = PaddingValues(bottom = 8.dp), modifier = Modifier.fillMaxSize()) {
+                HorizontalPager(state = pager, verticalAlignment = Alignment.Top, modifier = Modifier.background(scheme.surfaceContainer)) { page ->
+                    LazyColumn(state = lists[page], contentPadding = PaddingValues(bottom = 8.dp), modifier = Modifier.fillMaxSize()) {
                         when (HomePage.entries[page]) {
                             HomePage.DEPARTURES -> if (locationGranted) {
                                 nearbyDepartures(nearby, now, onRetryNearby, title = false)
